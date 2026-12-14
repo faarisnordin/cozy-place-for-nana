@@ -11,6 +11,10 @@ A little digital gift: a field of roses opens onto a warm, illustrated desk. Tap
 
 Background music is `music.mp3` (Love Story, guitar cover), which starts when she taps "come in".
 
+## The room
+
+The room is a real 3D scene (`room3d.js`, three.js from a CDN) with warm lights, soft shadows and the photos on the wall, in the frame, on the album and on the DVD case. On phones she can swipe sideways to look around. If 3D can't start, the page falls back to the flat illustrated room.
+
 ## Personalise
 
 Edit the `CONFIG` block near the bottom of `index.html` to change the song title, the captions (one per photo) and the letter.
