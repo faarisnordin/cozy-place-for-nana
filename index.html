@@ -31,6 +31,18 @@
   #introCard p{font-family:Caveat,cursive;font-size:23px;margin:0 0 18px;color:#6b3a33}
   .pill-btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:999px;background:#9b1027;color:#fff;font-weight:700;box-shadow:0 6px 18px rgba(155,16,39,.4)}
   .pill-btn:active{transform:scale(.96)}
+  /* passcode */
+  #dots{display:flex;justify-content:center;gap:12px;margin:2px 0 8px}
+  #dots i{width:13px;height:13px;border-radius:50%;border:2px solid #b5485a;transition:background .2s}
+  #dots i.on{background:#b5485a}
+  #dots.shake{animation:shake .4s}
+  @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+  #pinMsg{min-height:20px;font-size:13px;color:#b5485a;margin-bottom:6px}
+  #pad{display:grid;grid-template-columns:repeat(3,58px);gap:10px;justify-content:center}
+  #pad button{height:58px;border-radius:50%;background:#fbe3e6;color:#9b1027;font-size:22px;font-weight:700}
+  #pad button:active{background:#f3b6c2}
+  #pad button.ghost{background:none;font-size:15px}
+  #introCard.busy #pad{opacity:.4;pointer-events:none}
 
   /* ================= 2. The room ================= */
   #room{position:fixed;inset:0;overflow:hidden;
@@ -194,7 +206,15 @@
     <small>a little gift for</small>
     <h1>Nana</h1>
     <p>I made you a cozy little place.<br>Come in, stay a while ♡</p>
-    <button class="pill-btn" id="enter">come in ✿</button>
+    <div id="lockArea">
+      <div id="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div id="pinMsg">enter our passcode</div>
+      <div id="pad">
+        <button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button>
+        <button>7</button><button>8</button><button>9</button><button class="ghost" data-k="clear">clear</button><button>0</button><button class="ghost" data-k="back">⌫</button>
+      </div>
+    </div>
+    <button class="pill-btn hidden" id="enter">come in ✿</button>
   </div>
 </section>
 
@@ -408,8 +428,6 @@
 /* ================= Edit these to personalise ================= */
 const CONFIG = {
   song: 'Love Story — guitar cover',
-  // photos/1.jpg … photos/15.jpg
-  photos: Array.from({length: 15}, (_, i) => `photos/${i + 1}.jpg`),
   // one line per photo, used by the DVD subtitles and the album captions
   captions: [
     'my whole heart', 'my favourite smile', 'the day I knew', 'you, glowing',
@@ -437,7 +455,67 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const NS = 'http://www.w3.org/2000/svg';
 const rand = (a, b) => a + Math.random() * (b - a);
-const photo = i => CONFIG.photos[(i + CONFIG.photos.length) % CONFIG.photos.length];
+
+/* ---------- locked photos ----------
+   locked/N.enc are the photos encrypted with the passcode (tools/lock-photos.ps1):
+   PBKDF2-SHA256 → AES-256-CBC + HMAC-SHA256, blob = IV(16) | ciphertext | HMAC(32).
+   SALT and ITER must match the script. */
+const SALT = 'Ww9l4C3j7gx6bEPrlBYbsQ==', ITER = 310000;
+const PHOTOS = [];                       // blob: URLs, filled after unlock
+const photo = i => PHOTOS[(i + PHOTOS.length) % PHOTOS.length];
+const cs = crypto.subtle;
+const fetchBytes = url => fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then(b => new Uint8Array(b));
+async function deriveKeys(code) {
+  const base = await cs.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+  const salt = Uint8Array.from(atob(SALT), c => c.charCodeAt(0));
+  const bits = new Uint8Array(await cs.deriveBits({name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256'}, base, 512));
+  return {
+    aes: await cs.importKey('raw', bits.slice(0, 32), 'AES-CBC', false, ['decrypt']),
+    mac: await cs.importKey('raw', bits.slice(32), {name: 'HMAC', hash: 'SHA-256'}, false, ['verify'])
+  };
+}
+async function openBlob(k, blob) {   // null when the passcode is wrong
+  const body = blob.slice(0, -32), tag = blob.slice(-32);
+  if (!await cs.verify('HMAC', k.mac, tag, body)) return null;
+  return new Uint8Array(await cs.decrypt({name: 'AES-CBC', iv: body.slice(0, 16)}, k.aes, body.slice(16)));
+}
+async function unlock(code) {
+  const {count} = await fetch('locked/manifest.json').then(r => r.json());
+  const k = await deriveKeys(code);
+  const first = await openBlob(k, await fetchBytes('locked/1.enc'));
+  if (!first) return false;
+  const all = [first, ...await Promise.all(Array.from({length: count - 1}, async (_, i) => openBlob(k, await fetchBytes(`locked/${i + 2}.enc`))))];
+  all.forEach(b => PHOTOS.push(URL.createObjectURL(new Blob([b], {type: 'image/jpeg'}))));
+  fillPhotos();
+  return true;
+}
+function fillPhotos() {
+  $$('[data-photo]').forEach(el => $('img', el).src = photo(+el.dataset.photo - 1));
+  $('#caseBtn img').src = photo(2);
+  $('#case .cover img').src = photo(2);
+  $('#albumCover img').src = photo(6);
+}
+
+/* passcode pad */
+(function pinPad() {
+  let code = '';
+  const dots = $$('#dots i'), msg = $('#pinMsg'), card = $('#introCard');
+  const draw = () => dots.forEach((d, i) => d.classList.toggle('on', i < code.length));
+  $$('#pad button').forEach(b => b.onclick = async () => {
+    const k = b.dataset.k;
+    if (k === 'clear') code = ''; else if (k === 'back') code = code.slice(0, -1); else if (code.length < 6) code += b.textContent;
+    draw();
+    if (code.length < 6) return;
+    card.classList.add('busy'); msg.textContent = 'opening…';
+    let ok = false;
+    try { ok = await unlock(code); } catch (e) { msg.textContent = 'couldn’t load the photos, try again'; }
+    card.classList.remove('busy');
+    if (ok) { $('#lockArea').classList.add('hidden'); $('#enter').classList.remove('hidden'); return; }
+    if (msg.textContent === 'opening…') msg.textContent = 'not quite, try again ♡';
+    $('#dots').classList.add('shake'); setTimeout(() => $('#dots').classList.remove('shake'), 400);
+    code = ''; draw();
+  });
+})();
 
 /* ---------- a drawn rose (layered petals) ---------- */
 function rose(cx, cy, r, hue, light) {
@@ -514,11 +592,6 @@ function rose(cx, cy, r, hue, light) {
   // roses in the vase
   [[22, 36, 15], [64, 32, 15], [45, 22, 17], [30, 60, 11], [60, 58, 11]].forEach(([x, y, r], i) =>
     $('#vaseRoses').appendChild(rose(x, y, r, i % 2 ? 345 : 352, i % 2 ? 70 : 48)));
-  // photos into place
-  $$('[data-photo]').forEach(el => $('img', el).src = photo(+el.dataset.photo - 1));
-  $('#caseBtn img').src = photo(2);
-  $('#case .cover img').src = photo(2);
-  $('#albumCover img').src = photo(6);
   $('#letter').textContent = CONFIG.letter;
   $('#songTitle').textContent = CONFIG.song;
   $('#herText').value = localStorage.getItem('nana-page-1') || '';
@@ -588,7 +661,7 @@ $('#playFilm').onclick = () => {
   setTimeout(() => { close($('#caseOv')); startFilm(); }, 900);
 };
 function showShot(i) {
-  shot = (i + CONFIG.photos.length) % CONFIG.photos.length;
+  shot = (i + PHOTOS.length) % PHOTOS.length;
   front ^= 1;
   const img = shots[front];
   img.src = photo(shot);
@@ -619,9 +692,9 @@ $('#eject').onclick = () => {
 
 /* ---------- album ---------- */
 let pg = 0; // spread index: 0 = belongs-to page + photo 1, then 2 photos per spread
-const spreads = 1 + Math.ceil((CONFIG.photos.length - 1) / 2);
+const spreads = () => 1 + Math.ceil((PHOTOS.length - 1) / 2);
 function photoPage(i, n) {
-  if (i >= CONFIG.photos.length) return `<div class="cap">the rest of our pages<br>are still unwritten ♡</div><div class="pn">${n}</div>`;
+  if (i >= PHOTOS.length) return `<div class="cap">the rest of our pages<br>are still unwritten ♡</div><div class="pn">${n}</div>`;
   return `<img src="${photo(i)}" alt=""><div class="cap">${CONFIG.captions[i] || ''}</div><div class="pn">${n}</div>`;
 }
 function renderSpread() {
@@ -629,7 +702,7 @@ function renderSpread() {
   if (pg === 0) L.innerHTML = `<div class="belongs"><small>this book belongs to</small><b>Nana</b><i>with love, Faris</i></div>`, R.innerHTML = photoPage(0, 1);
   else { const a = 1 + (pg - 1) * 2; L.innerHTML = photoPage(a, a + 1); R.innerHTML = photoPage(a + 1, a + 2); }
   $('#pgPrev').style.visibility = pg ? 'visible' : 'hidden';
-  $('#pgNext').textContent = pg === spreads - 1 ? 'close ✿' : 'next ›';
+  $('#pgNext').textContent = pg === spreads() - 1 ? 'close ✿' : 'next ›';
   const sp = $('#spread'); sp.classList.remove('flip'); void sp.offsetWidth; sp.classList.add('flip');
 }
 $('#albumBtn').onclick = () => {
@@ -640,7 +713,7 @@ $('#albumCover').onclick = () => {
   $('#albumCover').classList.add('hidden'); $('#spread').classList.remove('hidden'); $('#albumCtrls').classList.remove('hidden');
   renderSpread();
 };
-$('#pgNext').onclick = () => { if (pg === spreads - 1) return close($('#albumOv')); pg++; renderSpread(); };
+$('#pgNext').onclick = () => { if (pg === spreads() - 1) return close($('#albumOv')); pg++; renderSpread(); };
 $('#pgPrev').onclick = () => { if (pg) { pg--; renderSpread(); } };
 
 /* ---------- notebook ---------- */

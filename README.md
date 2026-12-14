@@ -15,10 +15,18 @@ Background music is `music.mp3` (Love Story, guitar cover), which starts when sh
 
 Edit the `CONFIG` block near the bottom of `index.html` to change the song title, the captions (one per photo) and the letter.
 
-## Photos
+## Photos (locked with a passcode)
 
-The page loads `photos/1.jpg` to `photos/15.jpg` (square photos work best). The `photos/` folder is git-ignored so private photos aren't pushed by accident.
+The photos are only ever pushed encrypted. The rose screen asks for a 6-digit passcode, then the page decrypts `locked/1.enc` … `locked/N.enc` in the browser (PBKDF2-SHA256 → AES-256-CBC + HMAC-SHA256, the same as special-for-nana). A wrong passcode opens nothing.
 
-## Run
+To change the photos or the passcode:
 
-Open `index.html` in a browser, or serve the folder with any static server.
+1. Put the originals in `photos/` as `1.jpg`, `2.jpg`, … (square works best). `photos/` is git-ignored and never leaves this computer.
+2. Run `powershell -ExecutionPolicy Bypass -File tools\lock-photos.ps1` and type the passcode twice (hidden).
+3. Commit and push the new `locked/` folder.
+
+Captions and the letter are in `CONFIG` in `index.html`, so anyone who reads the page source can see them. Only the photos are locked.
+
+## Run locally
+
+`powershell -ExecutionPolicy Bypass -File serve.ps1`, then open http://localhost:8080. Opening `index.html` straight from disk won't work, because the browser can't fetch `locked/` from a file path.
