@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A Cozy Place for Nana</title>
+<meta name="theme-color" content="#e9a07c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Fraunces:ital,wght@1,600;1,800&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{font-family:Nunito,system-ui,sans-serif;color:#4a2a22;background:#2a1712}
+  button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+  .hidden{display:none!important}
+
+  /* ================= 1. Rose intro ================= */
+  #intro{position:fixed;inset:0;z-index:40;overflow:hidden;background:#c81d34;transition:opacity 1.2s ease}
+  #intro.out{opacity:0;pointer-events:none}
+  #roses{position:absolute;inset:-6%;width:112%;height:112%}
+  #roses .rose{transform-box:fill-box;transform-origin:center;animation:bloom 1.6s cubic-bezier(.2,.8,.3,1.2) both}
+  #intro.out #roses .rose{animation:fallAway 1.4s ease-in forwards}
+  @keyframes bloom{from{transform:scale(0) rotate(-60deg)}to{transform:scale(1) rotate(0)}}
+  @keyframes fallAway{to{transform:translateY(130vh) rotate(90deg) scale(.6)}}
+  #introCard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,84vw);text-align:center;padding:26px 22px 22px;border-radius:22px;
+             background:rgba(255,248,244,.93);box-shadow:0 20px 60px rgba(80,0,10,.45);animation:rise 1s 1.4s both}
+  @keyframes rise{from{opacity:0;transform:translate(-50%,-40%)}to{opacity:1;transform:translate(-50%,-50%)}}
+  #introCard small{letter-spacing:.25em;text-transform:uppercase;font-size:11px;color:#b5485a}
+  #introCard h1{font-family:Fraunces,serif;font-style:italic;font-weight:800;font-size:38px;margin:6px 0 4px;color:#9b1027}
+  #introCard p{font-family:Caveat,cursive;font-size:23px;margin:0 0 18px;color:#6b3a33}
+  .pill-btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:999px;background:#9b1027;color:#fff;font-weight:700;box-shadow:0 6px 18px rgba(155,16,39,.4)}
+  .pill-btn:active{transform:scale(.96)}
+
+  /* ================= 2. The room ================= */
+  #room{position:fixed;inset:0;overflow:hidden;
+        background:radial-gradient(120% 80% at 50% 30%,#f7c39f 0%,#e9a07c 45%,#b9654a 100%)}
+  #stage{position:absolute;left:50%;top:50%;width:900px;height:1100px;transform-origin:0 0;transition:transform 1s cubic-bezier(.6,0,.2,1)}
+  .wall{position:absolute;left:-2000px;right:-2000px;top:-1000px;height:1650px;
+        background:
+          radial-gradient(60% 45% at 50% 62%,rgba(255,226,180,.65),transparent 70%),
+          repeating-linear-gradient(90deg,transparent 0 118px,rgba(140,60,40,.14) 118px 121px,transparent 121px 124px),
+          repeating-linear-gradient(0deg,transparent 0 148px,rgba(140,60,40,.10) 148px 151px),
+          linear-gradient(#f2b28e,#eea583)}
+  .wall .vine{position:absolute;width:22px;height:22px;opacity:.55}
+  .desk{position:absolute;left:-2000px;right:-2000px;top:640px;height:1600px;
+        background:radial-gradient(70% 40% at 50% 10%,#fff3ea,transparent 75%),linear-gradient(#f9e2d6,#f1cfc0 60%,#e8bba9);
+        box-shadow:0 -6px 0 #e2a88f inset,0 -14px 30px rgba(120,50,30,.25)}
+  .desk::before{content:'';position:absolute;left:0;right:0;top:0;height:16px;background:linear-gradient(#fff8f2,#f3d3c3)}
+
+  .obj{position:absolute;display:block;transition:transform .35s cubic-bezier(.3,1.6,.5,1),filter .3s}
+  .obj:hover,.obj:focus-visible{transform:translateY(-6px) scale(1.03);filter:drop-shadow(0 0 14px rgba(255,236,190,.95));outline:none}
+  .obj svg{display:block;width:100%;height:100%;overflow:visible}
+  .deco{position:absolute;pointer-events:none}
+
+  /* fairy lights */
+  .bulb{animation:twinkle 2.4s ease-in-out infinite alternate}
+  @keyframes twinkle{0%{opacity:.35}100%{opacity:1}}
+  /* candle flame */
+  .flame{transform-box:fill-box;transform-origin:50% 100%;animation:flick .18s ease-in-out infinite alternate}
+  @keyframes flick{from{transform:scale(1,1) skewX(-3deg)}to{transform:scale(.92,1.08) skewX(3deg)}}
+  .glow{animation:glowP 2.6s ease-in-out infinite alternate}
+  @keyframes glowP{from{opacity:.45}to{opacity:.85}}
+  /* steam */
+  .steam path{fill:none;stroke:rgba(255,255,255,.75);stroke-width:4;stroke-linecap:round;animation:steam 3s ease-in infinite;opacity:0}
+  .steam path:nth-child(2){animation-delay:1s}.steam path:nth-child(3){animation-delay:2s}
+  @keyframes steam{0%{opacity:0;transform:translateY(10px)}30%{opacity:.8}100%{opacity:0;transform:translateY(-34px)}}
+  /* polaroids */
+  .polaroid{position:absolute;background:#fffaf5;padding:7px 7px 22px;box-shadow:0 6px 14px rgba(90,40,20,.3)}
+  .polaroid img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+  .polaroid::before{content:'';position:absolute;left:50%;top:-7px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8fa3,#c01d3c)}
+  /* DVD player screen */
+  #dvdScreen{position:absolute;left:36px;top:30px;width:228px;height:150px;border-radius:6px;overflow:hidden;background:#101629}
+  #dvdScreen .logo{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;
+                   background:radial-gradient(circle at 50% 45%,#2a50c9,#0d1f6b);color:#fff;font-family:Fraunces,serif;font-style:italic;font-weight:800;font-size:30px;transition:opacity .5s}
+  #dvdScreen .logo span{font-family:Nunito;font-style:normal;font-weight:700;font-size:9px;letter-spacing:.3em;opacity:.7;margin-top:2px}
+  #dvdScreen .logo.bounce{animation:dvdFloat 4s ease-in-out infinite alternate}
+  @keyframes dvdFloat{from{transform:translate(-14px,-8px)}to{transform:translate(14px,8px)}}
+  #dvdScreen img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s}
+  #dvdScreen img.on{opacity:1;animation:kenburns 4.2s linear both}
+  @keyframes kenburns{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.14) translate(-2%,-2%)}}
+  #dvdScreen .time{position:absolute;right:6px;bottom:5px;font:700 8px/1 monospace;color:#fff;background:rgba(0,0,0,.45);padding:2px 4px;border-radius:3px;opacity:0;transition:opacity .4s}
+  #dvdScreen .sub{position:absolute;left:8px;right:8px;bottom:14px;text-align:center;font:600 9px/1.25 Nunito;color:#fff;text-shadow:0 1px 3px #000;opacity:0;transition:opacity .4s}
+  #dvdScreen.playing .time,#dvdScreen.playing .sub{opacity:1}
+  #dvdScreen.playing .logo{opacity:0}
+  #dvdScreen::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.18),transparent 40%);pointer-events:none}
+
+  /* ================= top music pill + hint ================= */
+  #music{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:10px;
+         padding:6px 8px 6px 6px;border-radius:999px;background:#2f6b3a;color:#fff;box-shadow:0 6px 18px rgba(30,60,30,.35);font-size:12px;font-weight:700;white-space:nowrap}
+  #music .disc{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,#fff 0 3px,#222 4px 8px,#555 9px 10px,#222 11px);animation:spin 3s linear infinite;animation-play-state:paused}
+  #music.playing .disc{animation-play-state:running}
+  #music .title{max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+  #music .pp{width:28px;height:28px;border-radius:50%;background:#fff;color:#2f6b3a;display:grid;place-items:center}
+  #music .pp svg{width:14px;height:14px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #hint{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:30;padding:9px 18px;border-radius:999px;
+        background:rgba(255,248,244,.92);font-family:Caveat,cursive;font-size:21px;color:#8a2c3a;box-shadow:0 6px 18px rgba(90,40,20,.25);white-space:nowrap;transition:opacity .4s}
+
+  /* ================= overlays ================= */
+  .overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:70px 16px 90px;
+           background:rgba(50,20,12,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .4s}
+  .overlay.show{opacity:1;pointer-events:auto}
+  .overlay .close{position:fixed;top:max(60px,calc(env(safe-area-inset-top) + 52px));right:14px;width:40px;height:40px;border-radius:50%;background:rgba(255,248,244,.95);font-size:22px;line-height:40px;text-align:center;color:#8a2c3a;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+  .pop{transform:scale(.85) translateY(20px);transition:transform .5s cubic-bezier(.3,1.5,.5,1)}
+  .overlay.show .pop{transform:none}
+  .ctrls{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:10px;z-index:25}
+  .ctrl{padding:10px 18px;border-radius:999px;background:rgba(255,248,244,.95);color:#8a2c3a;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.25);display:flex;align-items:center;gap:6px}
+  .ctrl.main{background:#9b1027;color:#fff}
+
+  /* DVD case */
+  #case{display:flex;width:min(560px,92vw);aspect-ratio:2/1.35;border-radius:10px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.45);background:#eef1f4}
+  #case .cover{flex:1;position:relative;background:#fff;border-right:6px solid #d5dadf}
+  #case .cover img{width:100%;height:100%;object-fit:cover;display:block}
+  #case .cover .ttl{position:absolute;left:0;right:0;bottom:0;padding:30px 12px 10px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65));font-family:Fraunces,serif;font-style:italic;font-weight:800;font-size:clamp(18px,4.6vw,28px)}
+  #case .cover .ttl small{display:block;font-family:Nunito;font-style:normal;font-size:10px;letter-spacing:.2em;opacity:.85}
+  #case .tray{flex:1;display:grid;place-items:center;background:linear-gradient(135deg,#f5f7f9,#dfe4e9)}
+  #disc{width:82%;aspect-ratio:1;border-radius:50%;position:relative;
+        background:conic-gradient(from 30deg,#f6d9e6,#d8f0ff,#fff6c9,#e3d6ff,#d6ffe9,#ffd9d9,#f6d9e6);box-shadow:0 4px 14px rgba(0,0,0,.25);transition:transform 1s cubic-bezier(.6,0,.3,1)}
+  #disc::before{content:'';position:absolute;inset:34%;border-radius:50%;background:#eef1f4;box-shadow:inset 0 0 0 6px rgba(255,255,255,.7),0 0 0 3px rgba(0,0,0,.08)}
+  #disc::after{content:'for nana';position:absolute;left:0;right:0;top:18%;text-align:center;font-family:Caveat,cursive;font-size:clamp(16px,4vw,24px);color:#7a3a4a}
+  #disc.spin{animation:spin 1.2s linear infinite}
+  #disc.insert{transform:translateY(-140vh) scale(.4) rotate(540deg)}
+
+  /* Album (book) */
+  #album{width:min(640px,94vw);perspective:1600px}
+  #albumCover{margin:0 auto;width:min(300px,64vw);aspect-ratio:3/4;border-radius:6px 14px 14px 6px;background:#a98ae0;position:relative;color:#fff;text-align:center;cursor:pointer;
+              box-shadow:inset 14px 0 0 #8c6bcc,0 24px 50px rgba(0,0,0,.45);padding:16% 10% 0}
+  #albumCover::before{content:'';position:absolute;left:0;right:0;top:6%;height:13%;background:#6e47c2}
+  #albumCover .star{position:absolute;left:50%;top:7.5%;transform:translateX(-50%);font-size:min(28px,7vw)}
+  #albumCover h3{margin:12% 0 8%;font-family:Fraunces,serif;font-style:italic;font-weight:800;font-size:clamp(24px,7vw,34px);color:#5b2ca8}
+  #albumCover .pol{background:#fff;padding:6px 6px 18px;width:62%;margin:0 auto;transform:rotate(-3deg);box-shadow:0 6px 14px rgba(0,0,0,.25)}
+  #albumCover .pol img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+  #albumCover .vol{position:absolute;bottom:7%;left:0;right:0;font-size:11px;letter-spacing:.25em;color:#5b2ca8}
+  #albumCover .tap{position:absolute;bottom:-38px;left:0;right:0;font-family:Caveat;font-size:21px;color:#fff}
+  #spread{display:flex;background:#fbf7ef;border-radius:8px;box-shadow:0 30px 60px rgba(0,0,0,.45);aspect-ratio:2/1.3;position:relative}
+  #spread::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:30px;margin-left:-15px;background:linear-gradient(90deg,transparent,rgba(120,90,60,.18),transparent)}
+  #spread .page{flex:1;padding:6% 6%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative}
+  #spread .page img{width:84%;aspect-ratio:1;object-fit:cover;background:#fff;padding:5px 5px 16px;box-shadow:0 4px 10px rgba(0,0,0,.18)}
+  #spread .page .cap{font-family:Caveat,cursive;font-size:clamp(16px,4.2vw,24px);margin-top:8px;color:#5a3a30;line-height:1.1}
+  #spread .page .pn{position:absolute;bottom:4%;font-size:10px;letter-spacing:.2em;color:#b7a08a}
+  #spread .belongs{border:1px solid #d9cbb7;padding:10% 6%;width:90%}
+  #spread .belongs small{font-size:9px;letter-spacing:.25em;text-transform:uppercase;color:#a58e74}
+  #spread .belongs b{display:block;font-family:Fraunces,serif;font-style:italic;font-weight:800;font-size:clamp(26px,7vw,40px);color:#6e47c2;margin:6px 0}
+  #spread .belongs i{font-family:Caveat;font-style:normal;font-size:clamp(15px,3.8vw,20px);color:#8a7460}
+  #spread.flip{animation:flipPage .55s ease}
+  @keyframes flipPage{0%{transform:rotateY(0)}50%{transform:rotateY(-8deg) scale(.98)}100%{transform:rotateY(0)}}
+
+  /* Notebook (letter + her page) */
+  #notebook{width:min(520px,94vw);max-height:100%;overflow:auto;border-radius:10px;background:
+     repeating-linear-gradient(transparent 0 31px,#c9dbe9 31px 32px) 0 70px/100% calc(100% - 70px) no-repeat,#fffdf7;
+     box-shadow:0 30px 60px rgba(0,0,0,.45);padding:22px 24px 26px 54px;position:relative}
+  #notebook::before{content:'';position:absolute;left:40px;top:0;bottom:0;width:2px;background:#f2a7b0}
+  #notebook h4{margin:0 0 12px;height:46px;font-family:Fraunces,serif;font-style:italic;font-size:26px;color:#9b1027}
+  #notebook .letter{font-family:Caveat,cursive;font-size:23px;line-height:32px;color:#3a2a6a;white-space:pre-line}
+  #notebook .tabs{display:flex;gap:8px;margin:0 0 14px}
+  #notebook .tabs button{padding:5px 12px;border-radius:999px;background:#f6e6e8;font-size:12px;font-weight:700;color:#8a2c3a}
+  #notebook .tabs button.on{background:#9b1027;color:#fff}
+  #herPage label{display:block;font-size:10px;letter-spacing:.25em;color:#a58e74;margin-bottom:4px}
+  #herPage textarea{width:100%;min-height:192px;border:0;background:transparent;resize:vertical;font-family:Caveat,cursive;font-size:23px;line-height:32px;color:#3a2a6a;outline:none;padding:0}
+  #herPage .row{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+  #herPage .saved{font-size:12px;color:#5f8a5f;opacity:0;transition:opacity .4s}
+  #herPage .saved.on{opacity:1}
+  #herPage .done{padding:7px 18px;border-radius:999px;background:#f39ab3;color:#fff;font-weight:700}
+
+  /* Lightbox */
+  #lightbox figure{margin:0;background:#fffaf5;padding:12px 12px 46px;box-shadow:0 30px 60px rgba(0,0,0,.45);transform:rotate(-1.5deg);width:min(420px,86vw);position:relative}
+  #lightbox img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+  #lightbox figcaption{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-family:Caveat,cursive;font-size:24px;color:#5a3a30}
+
+  /* Bouquet ending */
+  #bouquet{text-align:center;color:#fff}
+  #bouquet svg{width:min(340px,80vw);height:auto;overflow:visible}
+  #bouquet .bud{transform-box:fill-box;transform-origin:center;animation:bloom 1.2s cubic-bezier(.2,.8,.3,1.2) both}
+  #bouquet h2{font-family:Fraunces,serif;font-style:italic;font-weight:800;font-size:clamp(30px,8vw,44px);margin:6px 0 2px;text-shadow:0 3px 14px rgba(80,0,10,.5)}
+  #bouquet p{font-family:Caveat,cursive;font-size:clamp(20px,5vw,26px);margin:0;text-shadow:0 2px 8px rgba(80,0,10,.6)}
+  .petal{position:fixed;top:-30px;z-index:21;pointer-events:none;width:14px;height:12px;border-radius:70% 0 70% 0;background:#e8445e;animation:petalFall linear forwards}
+  @keyframes petalFall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
+
+  /* Toast */
+  #toast{position:fixed;left:50%;top:50%;z-index:35;transform:translate(-50%,-50%) scale(.8);padding:14px 22px;border-radius:18px;background:rgba(255,248,244,.96);
+         font-family:Caveat,cursive;font-size:25px;color:#8a2c3a;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:all .35s;text-align:center;max-width:80vw}
+  #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+  @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<!-- ================= 1. Rose intro ================= -->
+<section id="intro">
+  <svg id="roses" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1000 1000" aria-hidden="true"></svg>
+  <div id="introCard">
+    <small>a little gift for</small>
+    <h1>Nana</h1>
+    <p>I made you a cozy little place.<br>Come in, stay a while ♡</p>
+    <button class="pill-btn" id="enter">come in ✿</button>
+  </div>
+</section>
+
+<!-- ================= music + hint ================= -->
+<div id="music" class="hidden">
+  <div class="disc"></div>
+  <span class="title" id="songTitle"></span>
+  <button class="pp" id="musicBtn" aria-label="Play or pause music">
+    <svg viewBox="0 0 24 24" fill="currentColor" id="icPlay"><path d="M7 4v16l13-8z"/></svg>
+    <svg viewBox="0 0 24 24" fill="currentColor" id="icPause" class="hidden"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+  </button>
+</div>
+<audio id="audio" src="music.mp3" loop preload="auto"></audio>
+<div id="hint" class="hidden">tap the little things on the desk ✿</div>
+
+<!-- ================= 2. The room ================= -->
+<main id="room" aria-label="A cozy room">
+  <div id="stage">
+    <div class="wall"></div>
+    <div class="desk"></div>
+
+    <!-- fairy lights -->
+    <svg class="deco" style="left:-40px;top:40px;width:980px;height:140px" viewBox="0 0 980 140" aria-hidden="true">
+      <path id="wire" d="M0 30 Q 245 120 490 40 T 980 30" fill="none" stroke="#4d3a2a" stroke-width="2"/>
+      <g id="bulbs"></g>
+    </svg>
+
+    <!-- pinned polaroids -->
+    <button class="obj polaroid" data-photo="2" data-cap="my favourite smile" style="left:70px;top:150px;width:120px;transform:rotate(-7deg)" aria-label="Pinned photo"><img alt=""></button>
+    <button class="obj polaroid" data-photo="5" data-cap="us, being us" style="left:225px;top:200px;width:96px;transform:rotate(4deg)" aria-label="Pinned photo"><img alt=""></button>
+    <button class="obj polaroid" data-photo="9" data-cap="keep this one forever" style="left:640px;top:160px;width:110px;transform:rotate(6deg)" aria-label="Pinned photo"><img alt=""></button>
+
+    <!-- little hearts on the wall -->
+    <svg class="deco" style="left:430px;top:170px;width:60px;height:60px;opacity:.5" viewBox="0 0 24 24"><path fill="#c9485f" d="M12 21s-7-4.4-9.5-9C.8 8.6 3 5 6.5 5c2 0 3.6 1.2 5.5 3.2C13.9 6.2 15.5 5 17.5 5 21 5 23.2 8.6 21.5 12 19 16.6 12 21 12 21z"/></svg>
+    <svg class="deco" style="left:800px;top:290px;width:34px;height:34px;opacity:.45" viewBox="0 0 24 24"><path fill="#c9485f" d="M12 21s-7-4.4-9.5-9C.8 8.6 3 5 6.5 5c2 0 3.6 1.2 5.5 3.2C13.9 6.2 15.5 5 17.5 5 21 5 23.2 8.6 21.5 12 19 16.6 12 21 12 21z"/></svg>
+
+    <!-- books on the desk (one is the album) -->
+    <svg class="deco" style="left:40px;top:430px;width:250px;height:225px" viewBox="0 0 250 225" aria-hidden="true">
+      <rect x="0" y="40" width="34" height="185" rx="3" fill="#d8737e"/><rect x="0" y="60" width="34" height="6" fill="#f6d0c2"/><rect x="0" y="190" width="34" height="6" fill="#f6d0c2"/>
+      <rect x="36" y="20" width="30" height="205" rx="3" fill="#7fae8a"/><rect x="36" y="44" width="30" height="5" fill="#e8f2df"/>
+      <rect x="68" y="50" width="38" height="175" rx="3" fill="#f0b95f"/><text x="87" y="140" transform="rotate(-90 87 140)" text-anchor="middle" font-family="Caveat" font-size="18" fill="#7a4a18">poems</text>
+      <rect x="108" y="30" width="28" height="195" rx="3" fill="#6d8fc7"/>
+    </svg>
+    <button class="obj" id="albumBtn" style="left:178px;top:446px;width:74px;height:210px;transform-origin:50% 100%;transform:rotate(6deg)" aria-label="Open our photo album">
+      <svg viewBox="0 0 74 210"><rect x="0" y="0" width="74" height="210" rx="4" fill="#a98ae0"/><rect x="0" y="14" width="74" height="22" fill="#6e47c2"/>
+        <text x="37" y="120" transform="rotate(-90 37 120)" text-anchor="middle" font-family="Fraunces" font-style="italic" font-weight="800" font-size="20" fill="#fff">our little days</text>
+        <text x="37" y="196" text-anchor="middle" font-size="16" fill="#fff">✿</text></svg>
+    </button>
+
+    <!-- plant -->
+    <svg class="deco" style="left:20px;top:620px;width:120px;height:140px" viewBox="0 0 120 140" aria-hidden="true">
+      <path d="M60 80 C 40 40, 10 50, 8 20 C 35 25, 55 45, 60 80Z" fill="#5f9a62"/><path d="M60 80 C 80 30, 110 40, 115 12 C 85 20, 66 45, 60 80Z" fill="#76b578"/>
+      <path d="M60 82 C 55 50, 62 20, 60 0 C 74 25, 70 55, 60 82Z" fill="#4f8a55"/>
+      <path d="M30 80 h60 l-8 58 h-44z" fill="#d9775a"/><rect x="26" y="74" width="68" height="14" rx="4" fill="#e98c6c"/>
+    </svg>
+
+    <!-- DVD player -->
+    <button class="obj" id="dvdBtn" style="left:300px;top:360px;width:300px;height:330px" aria-label="Portable DVD player">
+      <svg viewBox="0 0 300 330" aria-hidden="true">
+        <defs><linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f2f4"/><stop offset="1" stop-color="#c9c4cb"/></linearGradient></defs>
+        <rect x="18" y="10" width="264" height="190" rx="18" fill="url(#silver)" stroke="#a9a2ab" stroke-width="2"/>
+        <rect x="32" y="26" width="236" height="158" rx="8" fill="#2b2b34"/>
+        <path d="M20 205 h260 l14 100 a14 14 0 0 1 -14 16 h-260 a14 14 0 0 1 -14 -16z" fill="url(#silver)" stroke="#a9a2ab" stroke-width="2"/>
+        <ellipse cx="150" cy="250" rx="58" ry="26" fill="#dcd7dd" stroke="#b5afb7" stroke-width="2"/><ellipse cx="150" cy="248" rx="14" ry="6" fill="#bdb6bf"/>
+        <g fill="#b1abb3"><circle cx="232" cy="236" r="6"/><circle cx="250" cy="236" r="6"/><circle cx="232" cy="254" r="6"/><circle cx="250" cy="254" r="6"/><circle cx="232" cy="272" r="6"/><circle cx="250" cy="272" r="6"/></g>
+        <g fill="#b9b3bb"><circle cx="50" cy="240" r="2.4"/><circle cx="60" cy="240" r="2.4"/><circle cx="70" cy="240" r="2.4"/><circle cx="50" cy="250" r="2.4"/><circle cx="60" cy="250" r="2.4"/><circle cx="70" cy="250" r="2.4"/><circle cx="50" cy="260" r="2.4"/><circle cx="60" cy="260" r="2.4"/><circle cx="70" cy="260" r="2.4"/></g>
+        <rect x="126" y="292" width="48" height="12" rx="3" fill="#8c858e"/><circle cx="268" cy="300" r="3" fill="#ff5a6e" class="glow"/>
+      </svg>
+      <div id="dvdScreen"><div class="logo bounce">DVD<span>FOR NANA</span></div><img alt=""><img alt=""><div class="sub"></div><div class="time">00:00:00</div></div>
+    </button>
+
+    <!-- photo frame -->
+    <button class="obj" id="frameBtn" data-photo="1" data-cap="my whole heart" style="left:640px;top:410px;width:170px;height:215px;transform:rotate(4deg)" aria-label="Framed photo">
+      <svg viewBox="0 0 170 215" aria-hidden="true"><rect width="170" height="215" rx="4" fill="#d8402e"/><rect x="10" y="10" width="150" height="195" fill="#f6e7da"/>
+        <path d="M60 215 l-20 18" stroke="#9c2a1d" stroke-width="6"/></svg>
+      <img alt="" style="position:absolute;left:22px;top:22px;width:126px;height:171px;object-fit:cover">
+    </button>
+
+    <!-- vase of flowers (ending) -->
+    <button class="obj" id="vaseBtn" style="left:812px;top:500px;width:90px;height:170px" aria-label="Flowers">
+      <svg viewBox="0 0 90 170" aria-hidden="true">
+        <path d="M45 120 C 40 80 30 60 22 40" stroke="#4f8a55" stroke-width="3" fill="none"/><path d="M45 120 C 48 80 55 55 64 34" stroke="#4f8a55" stroke-width="3" fill="none"/><path d="M45 120 V 30" stroke="#4f8a55" stroke-width="3"/>
+        <g id="vaseRoses"></g>
+        <path d="M28 112 h34 c4 20 6 40 -2 56 h-30 c-8 -16 -6 -36 -2 -56z" fill="rgba(210,235,245,.75)" stroke="#a9cfdc" stroke-width="2"/>
+      </svg>
+    </button>
+
+    <!-- notebook -->
+    <button class="obj" id="noteBtn" style="left:80px;top:800px;width:190px;height:150px;transform:rotate(-8deg)" aria-label="Open the notebook">
+      <svg viewBox="0 0 190 150" aria-hidden="true">
+        <rect x="6" y="8" width="180" height="140" rx="6" fill="#00000022"/>
+        <rect x="0" y="0" width="180" height="140" rx="6" fill="#262222"/>
+        <g fill="#fff" opacity=".9"><circle cx="30" cy="20" r="3"/><circle cx="60" cy="40" r="2"/><circle cx="120" cy="25" r="3.5"/><circle cx="150" cy="60" r="2"/><circle cx="40" cy="100" r="2.5"/><circle cx="140" cy="115" r="3"/><circle cx="95" cy="12" r="2"/></g>
+        <rect x="40" y="46" width="100" height="44" rx="3" fill="#fffaf0"/>
+        <text x="90" y="74" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="20" fill="#9b1027">for nana</text>
+        <rect x="0" y="0" width="14" height="140" fill="#151212"/>
+      </svg>
+    </button>
+
+    <!-- DVD case lying on desk -->
+    <button class="obj" id="caseBtn" style="left:340px;top:760px;width:170px;height:120px;transform:rotate(5deg)" aria-label="Open the DVD case">
+      <svg viewBox="0 0 170 120" aria-hidden="true"><rect x="4" y="6" width="166" height="114" rx="6" fill="#00000022"/><rect width="166" height="114" rx="6" fill="#e6eaee" stroke="#c3cad1" stroke-width="2"/></svg>
+      <img alt="" style="position:absolute;left:8px;top:8px;width:150px;height:98px;object-fit:cover;border-radius:3px">
+      <span style="position:absolute;left:14px;bottom:14px;color:#fff;font-family:Fraunces,serif;font-style:italic;font-weight:800;font-size:17px;text-shadow:0 1px 4px #000">our film ▶</span>
+    </button>
+
+    <!-- candles -->
+    <svg class="deco" style="left:560px;top:690px;width:70px;height:110px" viewBox="0 0 70 110" aria-hidden="true">
+      <circle cx="35" cy="34" r="34" fill="#ffd27a" class="glow" opacity=".5" style="filter:blur(10px)"/>
+      <path class="flame" d="M35 20 C 26 34 30 46 35 46 C 40 46 44 34 35 20Z" fill="#ffb43d"/>
+      <rect x="20" y="46" width="30" height="50" rx="4" fill="#fff6e8"/><ellipse cx="35" cy="96" rx="26" ry="8" fill="#d79a6a"/>
+    </svg>
+    <svg class="deco" style="left:290px;top:700px;width:50px;height:80px" viewBox="0 0 50 80" aria-hidden="true">
+      <circle cx="25" cy="22" r="24" fill="#ffd27a" class="glow" opacity=".5" style="filter:blur(8px)"/>
+      <path class="flame" d="M25 10 C 19 20 21 30 25 30 C 29 30 31 20 25 10Z" fill="#ffb43d"/>
+      <rect x="14" y="30" width="22" height="40" rx="3" fill="#ffe1e6"/><ellipse cx="25" cy="70" rx="18" ry="6" fill="#d79a6a"/>
+    </svg>
+
+    <!-- teapot + cup -->
+    <button class="obj" id="teaBtn" style="left:620px;top:790px;width:240px;height:150px" aria-label="Tea">
+      <svg viewBox="0 0 240 150" aria-hidden="true">
+        <g class="steam" transform="translate(186 30)"><path d="M0 20 q-8 -10 0 -20"/><path d="M12 20 q-8 -10 0 -20"/><path d="M24 20 q-8 -10 0 -20"/></g>
+        <ellipse cx="80" cy="138" rx="74" ry="10" fill="#00000022"/>
+        <path d="M18 60 q-26 -6 -16 30 q6 20 22 18" fill="none" stroke="#e0703f" stroke-width="9" stroke-linecap="round"/>
+        <path d="M140 72 q30 -18 40 -44" fill="none" stroke="#e0703f" stroke-width="11" stroke-linecap="round"/>
+        <ellipse cx="80" cy="88" rx="64" ry="50" fill="#ec8150"/><path d="M30 70 q50 -30 100 0" fill="none" stroke="#fff1d6" stroke-width="5"/>
+        <g fill="#fff1d6"><circle cx="56" cy="98" r="5"/><circle cx="80" cy="106" r="5"/><circle cx="104" cy="98" r="5"/></g>
+        <ellipse cx="80" cy="42" rx="34" ry="9" fill="#d9663a"/><circle cx="80" cy="30" r="8" fill="#d9663a"/>
+        <ellipse cx="200" cy="138" rx="34" ry="7" fill="#00000022"/><ellipse cx="200" cy="134" rx="34" ry="7" fill="#e9e4dc"/>
+        <path d="M174 92 h52 q0 40 -26 42 q-26 -2 -26 -42z" fill="#2d2a2a"/><ellipse cx="200" cy="92" rx="26" ry="6" fill="#7a4b2a"/>
+        <path d="M226 100 q14 2 8 16 q-4 6 -12 6" fill="none" stroke="#2d2a2a" stroke-width="5"/>
+      </svg>
+    </button>
+
+    <!-- petals scattered on desk -->
+    <svg class="deco" id="deskPetals" style="left:0;top:650px;width:900px;height:400px" viewBox="0 0 900 400" aria-hidden="true"></svg>
+
+    <!-- bunting -->
+    <svg class="deco" style="left:-40px;top:1010px;width:980px;height:90px" viewBox="0 0 980 90" aria-hidden="true">
+      <path d="M0 6 Q 490 50 980 6" fill="none" stroke="#7b5a3a" stroke-width="2"/><g id="flags"></g>
+    </svg>
+  </div>
+</main>
+
+<!-- ================= overlays ================= -->
+<div class="overlay" id="caseOv" role="dialog" aria-label="DVD case">
+  <button class="close" data-close aria-label="Close">×</button>
+  <div class="pop" id="case">
+    <div class="cover"><img alt=""><div class="ttl"><small>A FILM ABOUT</small>you &amp; me</div></div>
+    <div class="tray"><div id="disc"></div></div>
+  </div>
+  <div class="ctrls"><button class="ctrl main" id="playFilm">▶ Play</button></div>
+</div>
+
+<div class="ctrls hidden" id="dvdCtrls">
+  <button class="ctrl" id="prevShot" aria-label="Previous">⏮</button>
+  <button class="ctrl" id="pauseFilm" aria-label="Pause">⏸</button>
+  <button class="ctrl" id="nextShot" aria-label="Next">⏭</button>
+  <button class="ctrl main" id="eject">⏏ Eject</button>
+</div>
+
+<div class="overlay" id="albumOv" role="dialog" aria-label="Photo album">
+  <button class="close" data-close aria-label="Close">×</button>
+  <div class="pop" id="album">
+    <div id="albumCover">
+      <div class="star">✿</div>
+      <h3>our little days</h3>
+      <div class="pol"><img alt=""></div>
+      <div class="vol">VOLUME 1</div>
+      <div class="tap">tap to open</div>
+    </div>
+    <div id="spread" class="hidden">
+      <div class="page" id="pageL"></div>
+      <div class="page" id="pageR"></div>
+    </div>
+  </div>
+  <div class="ctrls hidden" id="albumCtrls"><button class="ctrl" id="pgPrev">‹ back</button><button class="ctrl main" id="pgNext">next ›</button></div>
+</div>
+
+<div class="overlay" id="noteOv" role="dialog" aria-label="Notebook">
+  <button class="close" data-close aria-label="Close">×</button>
+  <div class="pop" id="notebook">
+    <h4>dear nana,</h4>
+    <div class="tabs"><button class="on" data-tab="letter">my letter</button><button data-tab="herPage">your page</button></div>
+    <div class="letter" id="letter"></div>
+    <div id="herPage" class="hidden">
+      <label>PAGE 1 — WRITE ME ANYTHING</label>
+      <textarea id="herText" placeholder="i love u…"></textarea>
+      <div class="row"><span class="saved" id="saved">kept safe on this phone ♡</span><button class="done" id="saveNote">Done</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="lightbox" role="dialog" aria-label="Photo">
+  <button class="close" data-close aria-label="Close">×</button>
+  <figure class="pop"><img alt=""><figcaption></figcaption></figure>
+</div>
+
+<div class="overlay" id="bouquetOv" role="dialog" aria-label="Flowers for you" style="background:rgba(155,16,39,.82)">
+  <button class="close" data-close aria-label="Close">×</button>
+  <div class="pop" id="bouquet">
+    <svg viewBox="0 0 300 340" id="bouquetSvg" aria-hidden="true"></svg>
+    <h2>for you, always</h2>
+    <p>thank you for being my cozy place, Nana ♡</p>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ================= Edit these to personalise ================= */
+const CONFIG = {
+  song: 'Love Story — guitar cover',
+  // photos/1.jpg … photos/15.jpg
+  photos: Array.from({length: 15}, (_, i) => `photos/${i + 1}.jpg`),
+  // one line per photo, used by the DVD subtitles and the album captions
+  captions: [
+    'my whole heart', 'my favourite smile', 'the day I knew', 'you, glowing',
+    'us, being us', 'my safe place', 'laughing at nothing', 'every little moment',
+    'keep this one forever', 'my best friend', 'look at us', 'still my favourite view',
+    'more days like this', 'always you', 'to be continued…'
+  ],
+  letter:
+`I wanted to give you something you could keep,
+so I built you a little room.
+
+It has warm lights, a cup of tea,
+our photos on the wall and a film all about us.
+
+Whenever the day feels heavy,
+come sit here for a while.
+
+I'm always on your side.
+With all my love,
+Faris`
+};
+/* ============================================================= */
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const NS = 'http://www.w3.org/2000/svg';
+const rand = (a, b) => a + Math.random() * (b - a);
+const photo = i => CONFIG.photos[(i + CONFIG.photos.length) % CONFIG.photos.length];
+
+/* ---------- a drawn rose (layered petals) ---------- */
+function rose(cx, cy, r, hue, light) {
+  const g = document.createElementNS(NS, 'g');
+  g.setAttribute('class', 'rose');
+  const layers = [[1, 7, 0], [.78, 6, 20], [.56, 5, 8], [.34, 4, 30]];
+  layers.forEach(([s, n, off], li) => {
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + off;
+      const e = document.createElementNS(NS, 'ellipse');
+      const pr = r * s;
+      e.setAttribute('cx', cx + Math.cos(a) * pr * .45);
+      e.setAttribute('cy', cy + Math.sin(a) * pr * .45);
+      e.setAttribute('rx', pr * .62); e.setAttribute('ry', pr * .48);
+      e.setAttribute('transform', `rotate(${a * 57.3} ${cx + Math.cos(a) * pr * .45} ${cy + Math.sin(a) * pr * .45})`);
+      e.setAttribute('fill', `hsl(${hue},${light > 80 ? 40 : 78}%,${light - li * 7}%)`);
+      e.setAttribute('stroke', `hsla(${hue},60%,${light - 30}%,.35)`);
+      g.appendChild(e);
+    }
+  });
+  const c = document.createElementNS(NS, 'circle');
+  c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', r * .13);
+  c.setAttribute('fill', `hsl(${hue},70%,${light - 32}%)`);
+  g.appendChild(c);
+  return g;
+}
+
+/* ---------- 1. intro roses ---------- */
+(function fillRoses() {
+  const svg = $('#roses');
+  const palette = [[350, 48], [345, 42], [340, 70], [348, 80], [20, 94], [355, 56]];
+  const pts = [];
+  for (let y = 40; y < 1000; y += 120) for (let x = (y / 120 % 2) * 60; x < 1060; x += 120) pts.push([x + rand(-25, 25), y + rand(-25, 25)]);
+  pts.sort(() => Math.random() - .5).forEach(([x, y], i) => {
+    const [h, l] = palette[i % palette.length];
+    const g = rose(x, y, rand(70, 100), h, l);
+    g.style.animationDelay = (i * 0.012) + 's';
+    svg.appendChild(g);
+  });
+})();
+
+/* ---------- room decorations ---------- */
+(function decorate() {
+  // fairy light bulbs along the wire
+  const wire = $('#wire'), len = wire.getTotalLength(), bulbs = $('#bulbs');
+  const cols = ['#fff3b0', '#ffd27a', '#ffe9c4'];
+  for (let i = 1; i < 26; i++) {
+    const p = wire.getPointAtLength(len * i / 26);
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', p.x); c.setAttribute('cy', p.y + 7); c.setAttribute('r', 5);
+    c.setAttribute('fill', cols[i % 3]); c.setAttribute('class', 'bulb');
+    c.style.animationDelay = (i % 5) * .45 + 's';
+    c.style.filter = 'drop-shadow(0 0 6px #ffd27a)';
+    bulbs.appendChild(c);
+  }
+  // bunting flags
+  const flags = $('#flags'), fc = ['#f29bb0', '#9fcf9f', '#f6d27a', '#b8a3e6', '#f4a483'];
+  for (let i = 0; i < 20; i++) {
+    const x = 20 + i * 48, y = 6 + Math.sin((x / 980) * Math.PI) * 22;
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', `M${x} ${y} l36 0 l-18 34z`); p.setAttribute('fill', fc[i % fc.length]);
+    flags.appendChild(p);
+  }
+  // petals on the desk
+  const dp = $('#deskPetals');
+  for (let i = 0; i < 28; i++) {
+    const e = document.createElementNS(NS, 'ellipse');
+    const x = rand(10, 890), y = rand(30, 390);
+    e.setAttribute('cx', x); e.setAttribute('cy', y); e.setAttribute('rx', rand(5, 9)); e.setAttribute('ry', rand(3, 5));
+    e.setAttribute('transform', `rotate(${rand(0, 180)} ${x} ${y})`);
+    e.setAttribute('fill', ['#e8445e', '#f07a8f', '#d22b48'][i % 3]); e.setAttribute('opacity', .85);
+    dp.appendChild(e);
+  }
+  // roses in the vase
+  [[22, 36, 15], [64, 32, 15], [45, 22, 17], [30, 60, 11], [60, 58, 11]].forEach(([x, y, r], i) =>
+    $('#vaseRoses').appendChild(rose(x, y, r, i % 2 ? 345 : 352, i % 2 ? 70 : 48)));
+  // photos into place
+  $$('[data-photo]').forEach(el => $('img', el).src = photo(+el.dataset.photo - 1));
+  $('#caseBtn img').src = photo(2);
+  $('#case .cover img').src = photo(2);
+  $('#albumCover img').src = photo(6);
+  $('#letter').textContent = CONFIG.letter;
+  $('#songTitle').textContent = CONFIG.song;
+  $('#herText').value = localStorage.getItem('nana-page-1') || '';
+})();
+
+/* ---------- fit the 900×1100 stage to any screen ---------- */
+const stage = $('#stage');
+let zoomed = false;
+function baseScale() { return Math.min(innerWidth / 900, innerHeight / 1100) * 1.04; }
+function layout() {
+  const s = baseScale();
+  if (!zoomed) stage.style.transform = `translate(${-450 * s}px,${-550 * s}px) scale(${s})`;
+  else zoomToDvd();
+}
+function zoomToDvd() {
+  // centre the DVD player (stage 300..600, 360..690) and fill most of the screen
+  const s = Math.min(innerWidth * .94 / 300, (innerHeight - 170) / 330);
+  stage.style.transform = `translate(${-450 * s}px,${-(525 - 20 / s) * s}px) scale(${s})`;
+}
+addEventListener('resize', layout); layout();
+
+/* ---------- music ---------- */
+const audio = $('#audio');
+function setPlaying(on) {
+  $('#music').classList.toggle('playing', on);
+  $('#icPlay').classList.toggle('hidden', on); $('#icPause').classList.toggle('hidden', !on);
+}
+audio.addEventListener('play', () => setPlaying(true));
+audio.addEventListener('pause', () => setPlaying(false));
+$('#musicBtn').onclick = () => audio.paused ? audio.play() : audio.pause();
+
+/* ---------- enter ---------- */
+$('#enter').onclick = () => {
+  audio.volume = .7; audio.play().catch(() => {});
+  $('#intro').classList.add('out');
+  $('#music').classList.remove('hidden'); $('#hint').classList.remove('hidden');
+  setTimeout(() => $('#intro').remove(), 1500);
+};
+
+/* ---------- overlays ---------- */
+function open(id) { $('#' + id).classList.add('show'); $('#hint').style.opacity = 0; }
+function close(ov) { ov.classList.remove('show'); $('#hint').style.opacity = 1; }
+$$('.overlay').forEach(ov => {
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) { close(ov); ov.dispatchEvent(new Event('closed')); } });
+});
+
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+
+/* lightbox: polaroids + frame */
+$$('[data-photo]').forEach(el => el.onclick = () => {
+  $('#lightbox img').src = photo(+el.dataset.photo - 1);
+  $('#lightbox figcaption').textContent = el.dataset.cap;
+  open('lightbox');
+});
+
+/* tea */
+$('#teaBtn').onclick = () => toast('a warm cup of tea for you, sayang ☕');
+
+/* ---------- DVD: case → play → slideshow on the player ---------- */
+const scr = $('#dvdScreen'), shots = $$('img', scr);
+let shot = -1, filmT, clockT, secs = 0, paused = false, front = 0;
+$('#caseBtn').onclick = () => { $('#disc').className = ''; open('caseOv'); };
+$('#dvdBtn').onclick = () => { if (!zoomed) { $('#disc').className = ''; open('caseOv'); } };
+$('#playFilm').onclick = () => {
+  const d = $('#disc'); d.classList.add('insert');
+  setTimeout(() => { close($('#caseOv')); startFilm(); }, 900);
+};
+function showShot(i) {
+  shot = (i + CONFIG.photos.length) % CONFIG.photos.length;
+  front ^= 1;
+  const img = shots[front];
+  img.src = photo(shot);
+  img.classList.remove('on'); void img.offsetWidth; img.classList.add('on');
+  shots[front ^ 1].classList.remove('on');
+  $('.sub', scr).textContent = CONFIG.captions[shot] || '';
+}
+function tick() { clearTimeout(filmT); filmT = setTimeout(() => { if (!paused) showShot(shot + 1); tick(); }, 4200); }
+function startFilm() {
+  zoomed = true; layout();
+  $('#hint').style.opacity = 0;
+  $('#dvdCtrls').classList.remove('hidden');
+  scr.classList.add('playing'); secs = 0; paused = false; $('#pauseFilm').textContent = '⏸';
+  showShot(0); tick();
+  clearInterval(clockT);
+  clockT = setInterval(() => { if (paused) return; secs++; const m = String(secs / 60 | 0).padStart(2, '0'), s = String(secs % 60).padStart(2, '0'); $('.time', scr).textContent = `00:${m}:${s}`; }, 1000);
+}
+$('#nextShot').onclick = () => { showShot(shot + 1); tick(); };
+$('#prevShot').onclick = () => { showShot(shot - 1); tick(); };
+$('#pauseFilm').onclick = () => { paused = !paused; $('#pauseFilm').textContent = paused ? '▶' : '⏸'; };
+$('#eject').onclick = () => {
+  clearTimeout(filmT); clearInterval(clockT);
+  scr.classList.remove('playing'); shots.forEach(i => i.classList.remove('on'));
+  $('#dvdCtrls').classList.add('hidden');
+  zoomed = false; layout(); $('#hint').style.opacity = 1;
+  toast('see you at the next screening ♡');
+};
+
+/* ---------- album ---------- */
+let pg = 0; // spread index: 0 = belongs-to page + photo 1, then 2 photos per spread
+const spreads = 1 + Math.ceil((CONFIG.photos.length - 1) / 2);
+function photoPage(i, n) {
+  if (i >= CONFIG.photos.length) return `<div class="cap">the rest of our pages<br>are still unwritten ♡</div><div class="pn">${n}</div>`;
+  return `<img src="${photo(i)}" alt=""><div class="cap">${CONFIG.captions[i] || ''}</div><div class="pn">${n}</div>`;
+}
+function renderSpread() {
+  const L = $('#pageL'), R = $('#pageR');
+  if (pg === 0) L.innerHTML = `<div class="belongs"><small>this book belongs to</small><b>Nana</b><i>with love, Faris</i></div>`, R.innerHTML = photoPage(0, 1);
+  else { const a = 1 + (pg - 1) * 2; L.innerHTML = photoPage(a, a + 1); R.innerHTML = photoPage(a + 1, a + 2); }
+  $('#pgPrev').style.visibility = pg ? 'visible' : 'hidden';
+  $('#pgNext').textContent = pg === spreads - 1 ? 'close ✿' : 'next ›';
+  const sp = $('#spread'); sp.classList.remove('flip'); void sp.offsetWidth; sp.classList.add('flip');
+}
+$('#albumBtn').onclick = () => {
+  pg = 0; $('#albumCover').classList.remove('hidden'); $('#spread').classList.add('hidden'); $('#albumCtrls').classList.add('hidden');
+  open('albumOv');
+};
+$('#albumCover').onclick = () => {
+  $('#albumCover').classList.add('hidden'); $('#spread').classList.remove('hidden'); $('#albumCtrls').classList.remove('hidden');
+  renderSpread();
+};
+$('#pgNext').onclick = () => { if (pg === spreads - 1) return close($('#albumOv')); pg++; renderSpread(); };
+$('#pgPrev').onclick = () => { if (pg) { pg--; renderSpread(); } };
+
+/* ---------- notebook ---------- */
+$('#noteBtn').onclick = () => open('noteOv');
+$$('#notebook .tabs button').forEach(b => b.onclick = () => {
+  $$('#notebook .tabs button').forEach(x => x.classList.toggle('on', x === b));
+  $('#letter').classList.toggle('hidden', b.dataset.tab !== 'letter');
+  $('#herPage').classList.toggle('hidden', b.dataset.tab !== 'herPage');
+});
+$('#saveNote').onclick = () => {
+  localStorage.setItem('nana-page-1', $('#herText').value);
+  const s = $('#saved'); s.classList.add('on'); setTimeout(() => s.classList.remove('on'), 2000);
+};
+
+/* ---------- bouquet ending ---------- */
+$('#vaseBtn').onclick = () => {
+  const svg = $('#bouquetSvg'); svg.innerHTML = '';
+  // stems + wrap
+  svg.insertAdjacentHTML('beforeend', `
+    <g stroke="#4f8a55" stroke-width="4" fill="none"><path d="M150 330 L110 170"/><path d="M150 330 L150 150"/><path d="M150 330 L190 170"/><path d="M150 330 L80 200"/><path d="M150 330 L220 200"/></g>
+    <path d="M70 200 L150 340 L230 200 Q 150 240 70 200Z" fill="#fbe3e6" stroke="#f3b6c2" stroke-width="2"/>
+    <path d="M128 280 q22 -14 44 0 l-10 14 h-24z" fill="#9b1027"/>`);
+  const spots = [[150, 110, 44], [100, 140, 38], [200, 140, 38], [70, 185, 30], [230, 185, 30], [125, 180, 34], [175, 180, 34], [150, 60, 30], [95, 85, 26], [205, 85, 26]];
+  spots.forEach(([x, y, r], i) => {
+    const g = rose(x, y, r, [350, 345, 340, 20][i % 4], [48, 70, 56, 94][i % 4]);
+    g.setAttribute('class', 'bud'); g.style.animationDelay = i * .09 + 's';
+    svg.appendChild(g);
+  });
+  open('bouquetOv');
+  for (let i = 0; i < 40; i++) {
+    const p = document.createElement('div'); p.className = 'petal';
+    p.style.left = rand(0, 100) + 'vw'; p.style.setProperty('--dx', rand(-80, 80) + 'px'); p.style.setProperty('--r', rand(180, 720) + 'deg');
+    p.style.animationDuration = rand(3, 6) + 's'; p.style.animationDelay = rand(0, 2) + 's';
+    p.style.background = ['#e8445e', '#f07a8f', '#fff0f3'][i % 3];
+    document.body.appendChild(p); setTimeout(() => p.remove(), 8500);
+  }
+};
+</script>
+</body>
+</html>
