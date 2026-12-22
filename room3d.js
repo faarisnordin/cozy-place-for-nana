@@ -73,7 +73,7 @@ function polaroidTex(img, cap) {
 }
 
 /* ---------- build ---------- */
-export function create({ canvas, photos, captions, film, onPick }) {
+export function create({ canvas, photos, captions, film, onPick, skyWords }) {
   const mobile = Math.min(innerWidth, innerHeight) < 700;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -358,6 +358,17 @@ export function create({ canvas, photos, captions, film, onPick }) {
   }
   const burst = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffe2a8, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
   burst.position.set(0, .82, .9); safe.add(burst);
+  // a little letter propped on top of the safe
+  const letter = new THREE.Group(); letter.position.set(.05, 1.92, .05); letter.rotation.set(-.38, .08, -.05); safe.add(letter);
+  add(new THREE.Mesh(new THREE.BoxGeometry(1.2, .78, .02), std({ roughness: .8, map: canvasTex(512, 332, (g) => {
+    g.fillStyle = '#fff6ea'; g.fillRect(0, 0, 512, 332);
+    g.strokeStyle = '#e7cdb4'; g.lineWidth = 3; g.beginPath(); g.moveTo(4, 328); g.lineTo(256, 210); g.lineTo(508, 328); g.stroke();
+    g.fillStyle = '#7a2238'; g.textAlign = 'center'; g.font = '700 50px Caveat, cursive';
+    g.fillText('the PIN you have', 256, 78); g.fillText('been waiting for', 256, 136);
+    g.fillStyle = '#b3123a'; g.beginPath(); g.arc(256, 222, 34, 0, 7); g.fill(); heart(g, 236, 200, 40, '#ffd6df');
+  }) })), letter);
+  const lstand = add(new THREE.Mesh(new THREE.BoxGeometry(.5, .05, .4), std({ color: 0xe2b04a, metalness: .8, roughness: .3 })), letter);
+  lstand.position.set(0, -.37, -.12); lstand.rotation.x = .38;
   pickable(safe, 'safe');
 
   /* ---------- camera ---------- */
@@ -400,7 +411,7 @@ export function create({ canvas, photos, captions, film, onPick }) {
   const say = (name) => dispatchEvent(new Event(name));
   function openSafe() {
     if (safeT0 >= 0) return;
-    if (!garden) garden = createGarden(renderer, { mobile });   // build the garden while the safe opens
+    if (!garden) garden = createGarden(renderer, { mobile, words: skyWords });   // build the garden while the safe opens
     focus = 'safe'; zoomFrom = zoom; zoomTo = 1; zoomT0 = performance.now(); hovered = null;
     safeT0 = performance.now(); say('safe:open');
   }

@@ -215,6 +215,21 @@
   #gardenText p{margin:6px 0 0;font-style:italic;font-size:clamp(17px,4.4vw,24px);line-height:1.25}
   @keyframes gardenWords{0%{opacity:0;transform:translateY(10px)}12%,70%{opacity:1;transform:none}100%{opacity:0}}
   #gardenUi{z-index:24}
+  #pinCard{position:fixed;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 64px);transform:translateX(-50%);z-index:24;width:min(330px,88vw);
+           padding:14px 16px 16px;border-radius:22px;text-align:center;background:rgba(255,248,244,.94);box-shadow:0 14px 40px rgba(20,0,30,.45);
+           animation:pinIn .8s cubic-bezier(.3,1.5,.5,1) both}
+  @keyframes pinIn{from{opacity:0;transform:translate(-50%,24px) scale(.9)}to{opacity:1;transform:translateX(-50%)}}
+  #pinCard small{display:block;font-family:Caveat,cursive;font-size:21px;color:#8a2c3a}
+  #pinCard .pinRow{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 12px}
+  #pinCard b{font-family:Fraunces,serif;font-style:italic;font-weight:800;font-size:34px;letter-spacing:.12em;color:#9b1027}
+  #copyPin{padding:7px 12px;border-radius:999px;background:#fbe3e6;color:#9b1027;font-weight:700;font-size:13px}
+  #copyPin:active{transform:scale(.95)}
+  #letterLink{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:999px;text-decoration:none;font-weight:700;color:#fff;
+              background:linear-gradient(135deg,#ff8fb0,#e8466a 60%,#c81d4a);box-shadow:0 8px 20px rgba(200,29,74,.45),inset 0 -3px 0 rgba(0,0,0,.12);
+              animation:wiggle 2.4s ease-in-out infinite}
+  #letterLink span{display:inline-block;animation:beat 1.2s ease-in-out infinite}
+  @keyframes wiggle{0%,100%{transform:rotate(0)}10%{transform:rotate(-3deg)}20%{transform:rotate(3deg)}30%{transform:rotate(0)}}
+  @keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
 
   /* Toast */
   #toast{position:fixed;left:50%;top:50%;z-index:35;transform:translate(-50%,-50%) scale(.8);padding:14px 22px;border-radius:18px;background:rgba(255,248,244,.96);
@@ -454,6 +469,11 @@
 
 <div id="flash"></div>
 <div id="gardenText"><h2>you love flowers…</h2><p>so I made you a garden<br>that never wilts</p></div>
+<div id="pinCard" class="hidden" role="dialog" aria-label="Your PIN">
+  <small>the PIN you've been waiting for</small>
+  <div class="pinRow"><b id="pinValue"></b><button id="copyPin" aria-label="Copy the PIN">⧉ copy</button></div>
+  <a id="letterLink" href="#" target="_blank" rel="noopener">💌 open your letter <span>♡</span></a>
+</div>
 <div class="ctrls hidden" id="gardenUi">
   <button class="ctrl" id="gardenAgain">↺ again</button>
   <button class="ctrl main" id="gardenBack">back to our room ✿</button>
@@ -505,6 +525,17 @@ const rand = (a, b) => a + Math.random() * (b - a);
    PBKDF2-SHA256 → AES-256-CBC + HMAC-SHA256, blob = IV(16) | ciphertext | HMAC(32).
    SALT and ITER must match the script. */
 const SALT = 'Ww9l4C3j7gx6bEPrlBYbsQ==', ITER = 310000;
+// The PIN shown at the end of the garden, scrambled with SHA-256(first photo + "pin"),
+// so it only exists once the passcode has opened the photos (never in plain text here).
+const PIN_X = 'iJ1GEMDP';
+const LETTER_URL = 'https://surat-untuk-nana.fower.workers.dev/';
+let GIFT_PIN = '';
+async function revealPin(photoBytes) {
+  const mix = new Uint8Array(photoBytes.length + 3); mix.set(photoBytes); mix.set(new TextEncoder().encode('pin'), photoBytes.length);
+  const h = new Uint8Array(await cs.digest('SHA-256', mix)), x = Uint8Array.from(atob(PIN_X), c => c.charCodeAt(0));
+  GIFT_PIN = new TextDecoder().decode(x.map((b, i) => b ^ h[i]));
+  $('#pinValue').textContent = GIFT_PIN;
+}
 const PHOTOS = [];                       // blob: URLs, filled after unlock
 const photo = i => PHOTOS[(i + PHOTOS.length) % PHOTOS.length];
 const cs = crypto.subtle;
@@ -528,6 +559,7 @@ async function unlock(code) {
   const k = await deriveKeys(code);
   const first = await openBlob(k, await fetchBytes('locked/1.enc'));
   if (!first) return false;
+  await revealPin(first);
   const all = [first, ...await Promise.all(Array.from({length: count - 1}, async (_, i) => openBlob(k, await fetchBytes(`locked/${i + 2}.enc`))))];
   all.forEach(b => PHOTOS.push(URL.createObjectURL(new Blob([b], {type: 'image/jpeg'}))));
   fillPhotos();
@@ -546,7 +578,7 @@ async function start3D() {
     await document.fonts.load('230px "Great Vibes"').catch(() => {});   // for the "for you" in the garden sky
     const imgs = await Promise.all(PHOTOS.map(u => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = u; })));
     room3d = window.Room3D.create({
-      canvas: $('#room3d'), photos: imgs, captions: CONFIG.captions,
+      canvas: $('#room3d'), photos: imgs, captions: CONFIG.captions, skyWords: GIFT_PIN,
       film: () => ({playing: scr.classList.contains('playing'), shot, secs}),
       onPick: pickObject
     });
@@ -727,10 +759,16 @@ $('#enter').onclick = () => {
 /* ---------- the safe and the land of flowers (driven by room3d.js) ---------- */
 function gardenWords() { const w = $('#gardenText'); w.classList.remove('show'); void w.offsetWidth; w.classList.add('show'); }
 addEventListener('safe:open', () => { $('#hint').style.opacity = 0; });
-addEventListener('garden:enter', () => { $('#gardenUi').classList.add('hidden'); setTimeout(gardenWords, 600); });
-addEventListener('garden:ui', () => $('#gardenUi').classList.remove('hidden'));
-addEventListener('garden:exit', () => { $('#gardenUi').classList.add('hidden'); $('#gardenText').classList.remove('show'); $('#hint').style.opacity = 1; });
-$('#gardenAgain').onclick = () => { $('#gardenUi').classList.add('hidden'); room3d?.replayGarden(); gardenWords(); };
+addEventListener('garden:enter', () => { $('#gardenUi').classList.add('hidden'); $('#pinCard').classList.add('hidden'); setTimeout(gardenWords, 600); });
+addEventListener('garden:ui', () => { $('#gardenUi').classList.remove('hidden'); if (GIFT_PIN) $('#pinCard').classList.remove('hidden'); });
+$('#letterLink').href = LETTER_URL;
+$('#copyPin').onclick = async () => {
+  try { await navigator.clipboard.writeText(GIFT_PIN); }
+  catch (e) { const t = document.createElement('textarea'); t.value = GIFT_PIN; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  $('#copyPin').textContent = '✓ copied'; toast('PIN copied ♡'); setTimeout(() => $('#copyPin').textContent = '⧉ copy', 2000);
+};
+addEventListener('garden:exit', () => { $('#gardenUi').classList.add('hidden'); $('#pinCard').classList.add('hidden'); $('#gardenText').classList.remove('show'); $('#hint').style.opacity = 1; });
+$('#gardenAgain').onclick = () => { $('#gardenUi').classList.add('hidden'); $('#pinCard').classList.add('hidden'); room3d?.replayGarden(); gardenWords(); };
 $('#gardenBack').onclick = () => { $('#gardenUi').classList.add('hidden'); room3d?.leaveGarden(); };
 
 /* ---------- overlays ---------- */

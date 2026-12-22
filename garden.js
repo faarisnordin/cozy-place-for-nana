@@ -269,7 +269,7 @@ void main(){
 }`;
 
 /* ================= the garden ================= */
-export function createGarden(renderer, { mobile }) {
+export function createGarden(renderer, { mobile, words = 'for you' }) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(55, 1, .05, 2000);
   const U = {
@@ -360,7 +360,7 @@ export function createGarden(renderer, { mobile }) {
   const fly = (() => {
     const c = document.createElement('canvas'); c.width = 1200; c.height = 560; const g = c.getContext('2d');
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '230px "Great Vibes", cursive'; g.fillText('for you', 600, 280);
+    g.font = '230px "Great Vibes", cursive'; g.fillText(words, 600, 280);
     const hrt = new Path2D('M12 21s-7-4.4-9.5-9C.8 8.6 3 5 6.5 5c2 0 3.6 1.2 5.5 3.2C13.9 6.2 15.5 5 17.5 5 21 5 23.2 8.6 21.5 12 19 16.6 12 21 12 21z');
     g.strokeStyle = '#fff'; g.lineWidth = 1.6;
     [[90, 150, 4.2], [1080, 120, 4.6], [150, 420, 3.2], [1040, 420, 3.6], [610, 60, 2.6], [330, 470, 2.4], [860, 480, 2.6], [40, 300, 2.2], [1150, 280, 2.2]].forEach(([x, y, s]) => {
