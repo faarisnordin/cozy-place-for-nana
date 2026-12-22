@@ -121,7 +121,7 @@
   #music .pp{width:28px;height:28px;border-radius:50%;background:#fff;color:#2f6b3a;display:grid;place-items:center}
   #music .pp svg{width:14px;height:14px}
   @keyframes spin{to{transform:rotate(360deg)}}
-  #hint{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:30;padding:9px 18px;border-radius:999px;
+  #hint{pointer-events:none;position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:30;padding:9px 18px;border-radius:999px;
         background:rgba(255,248,244,.92);font-family:Caveat,cursive;font-size:21px;color:#8a2c3a;box-shadow:0 6px 18px rgba(90,40,20,.25);white-space:nowrap;transition:opacity .4s}
 
   /* ================= overlays ================= */
@@ -475,7 +475,6 @@
   <a id="letterLink" href="#" target="_blank" rel="noopener">💌 open your letter <span>♡</span></a>
 </div>
 <div class="ctrls hidden" id="gardenUi">
-  <button class="ctrl" id="gardenAgain">↺ again</button>
   <button class="ctrl main" id="gardenBack">back to our room ✿</button>
 </div>
 
@@ -768,7 +767,6 @@ $('#copyPin').onclick = async () => {
   $('#copyPin').textContent = '✓ copied'; toast('PIN copied ♡'); setTimeout(() => $('#copyPin').textContent = '⧉ copy', 2000);
 };
 addEventListener('garden:exit', () => { $('#gardenUi').classList.add('hidden'); $('#pinCard').classList.add('hidden'); $('#gardenText').classList.remove('show'); $('#hint').style.opacity = 1; });
-$('#gardenAgain').onclick = () => { $('#gardenUi').classList.add('hidden'); $('#pinCard').classList.add('hidden'); room3d?.replayGarden(); gardenWords(); };
 $('#gardenBack').onclick = () => { $('#gardenUi').classList.add('hidden'); room3d?.leaveGarden(); };
 
 /* ---------- overlays ---------- */
