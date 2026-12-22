@@ -121,6 +121,7 @@
   #music .pp{width:28px;height:28px;border-radius:50%;background:#fff;color:#2f6b3a;display:grid;place-items:center}
   #music .pp svg{width:14px;height:14px}
   @keyframes spin{to{transform:rotate(360deg)}}
+  .yt-music{position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1;overflow:hidden}
   #hint{pointer-events:none;position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:30;padding:9px 18px;border-radius:999px;
         background:rgba(255,248,244,.92);font-family:Caveat,cursive;font-size:21px;color:#8a2c3a;box-shadow:0 6px 18px rgba(90,40,20,.25);white-space:nowrap;transition:opacity .4s}
 
@@ -269,7 +270,6 @@
     <svg viewBox="0 0 24 24" fill="currentColor" id="icPause" class="hidden"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
   </button>
 </div>
-<audio id="audio" src="music.mp3" loop preload="auto"></audio>
 <div id="hint" class="hidden">tap the little things on the desk ✿</div>
 
 <!-- ================= 2. The room ================= -->
@@ -490,7 +490,8 @@
 <script>
 /* ================= Edit these to personalise ================= */
 const CONFIG = {
-  song: 'Love Story — guitar cover',
+  song: 'Perfect — piano cover',
+  musicYoutube: 'https://www.youtube.com/watch?v=joinB1oM_q4',   // Perfect – Ed Sheeran (piano)
   // one line per photo, used by the DVD subtitles and the album captions
   captions: [
     'my whole heart', 'my favourite smile', 'the day I knew', 'you, glowing',
@@ -737,18 +738,37 @@ function zoomToDvd() {
 addEventListener('resize', layout); layout();
 
 /* ---------- music ---------- */
-const audio = $('#audio');
+// A hidden YouTube player, loaded straight away so it is ready by the time she taps "come in".
 function setPlaying(on) {
   $('#music').classList.toggle('playing', on);
   $('#icPlay').classList.toggle('hidden', on); $('#icPause').classList.toggle('hidden', !on);
 }
-audio.addEventListener('play', () => setPlaying(true));
-audio.addEventListener('pause', () => setPlaying(false));
-$('#musicBtn').onclick = () => audio.paused ? audio.play() : audio.pause();
+const music = (() => {
+  const id = (CONFIG.musicYoutube.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/) || [])[1];
+  let player = null, ready = false, want = false, playing = false;
+  const box = document.createElement('div'); box.className = 'yt-music'; box.innerHTML = '<div id="ytPlayer"></div>';
+  document.body.appendChild(box);
+  window.onYouTubeIframeAPIReady = () => {
+    player = new YT.Player('ytPlayer', { width: 200, height: 200, videoId: id,
+      playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, loop: 1, playlist: id, playsinline: 1, rel: 0 },
+      events: {
+        onReady: () => { ready = true; player.setVolume(70); if (want) { player.unMute(); player.playVideo(); } },
+        onStateChange: (e) => { playing = e.data === YT.PlayerState.PLAYING || e.data === YT.PlayerState.BUFFERING; setPlaying(playing); },
+        onError: () => $('#music').classList.add('hidden'),
+      } });
+  };
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+  return {
+    play() { want = true; if (ready) { player.unMute(); player.playVideo(); } },
+    pause() { want = false; if (ready) player.pauseVideo(); },
+    get playing() { return playing || (want && !ready); },
+  };
+})();
+$('#musicBtn').onclick = () => music.playing ? music.pause() : music.play();
 
 /* ---------- enter ---------- */
 $('#enter').onclick = () => {
-  audio.volume = .7; audio.play().catch(() => {});
+  music.play();
   $('#intro').classList.add('out');
   $('#room').classList.add('lit'); room3d?.reveal();
   $('#music').classList.remove('hidden'); $('#hint').classList.remove('hidden');

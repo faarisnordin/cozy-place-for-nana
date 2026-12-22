@@ -10,7 +10,7 @@ A little digital gift: a field of roses opens onto a warm, illustrated desk. Tap
 - **Flowers in the vase**: the bouquet ending.
 - **The little red safe**: the dial spins, the door swings open with golden light, and the camera flies inside into the land of flowers (`garden.js`): a spiral down from a sunset sky into a field of roses, peonies, marigolds and ferns that never wilts, then night, a rising moon, and fireflies that gather into "for you" with hearts.
 
-Background music is `music.mp3` (Love Story, guitar cover), which starts when she taps "come in".
+Background music is "Perfect" (Ed Sheeran, piano version) played from YouTube by a hidden player (`musicYoutube` in `CONFIG`); it starts when she taps "come in".
 
 ## The room
 
