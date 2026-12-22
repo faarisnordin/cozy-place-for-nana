@@ -8,6 +8,7 @@ A little digital gift: a field of roses opens onto a warm, illustrated desk. Tap
 - **Polaroids and photo frame**: open a photo up close.
 - **Teapot**: a warm cup of tea.
 - **Flowers in the vase**: the bouquet ending.
+- **The little red safe**: the dial spins, the door swings open with golden light, and the camera flies inside into the land of flowers (`garden.js`): a spiral down from a sunset sky into a field of roses, peonies, marigolds and ferns that never wilts, then night, a rising moon, and fireflies that gather into "for you" with hearts.
 
 Background music is `music.mp3` (Love Story, guitar cover), which starts when she taps "come in".
 

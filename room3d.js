@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { TeapotGeometry } from 'three/addons/geometries/TeapotGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createGarden } from './garden.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -309,6 +310,56 @@ export function create({ canvas, photos, captions, film, onPick }) {
       pickable(g, `photo:${i}:${cap}`);
     });
 
+  /* the little safe: tap it and it unlocks, opens, and leads into the land of flowers */
+  const gold = std({ color: 0xe2b04a, metalness: .9, roughness: .25 });
+  const safe = new THREE.Group(); safe.position.set(2.6, 0, 3.75); safe.rotation.y = -.3;
+  const safeRed = std({ color: 0x7a1626, metalness: .55, roughness: .38 });
+  add(new THREE.Mesh(new RoundedBoxGeometry(1.5, 1.45, 1.35, 4, .1), safeRed), safe).position.y = .82;
+  [[-.6, -.55], [.6, -.55], [-.6, .55], [.6, .55]].forEach(([x, z]) => add(new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, .1, 12), gold), safe).position.set(x, .05, z));
+  // warm light waiting inside, hidden by the door
+  const glowCanvasTex = canvasTex(256, 256, (g) => {
+    const r = g.createRadialGradient(128, 128, 10, 128, 128, 140); r.addColorStop(0, '#fffbe8'); r.addColorStop(.45, '#ffd58a'); r.addColorStop(1, '#c86a2a');
+    g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+  });
+  const inside = new THREE.Mesh(new THREE.PlaneGeometry(1.22, 1.16), new THREE.MeshBasicMaterial({ map: glowCanvasTex, toneMapped: false }));
+  inside.position.set(0, .82, .676); safe.add(inside);
+  const safeLight = new THREE.PointLight(0xffc06a, 0, 7, 2); safeLight.position.set(0, .85, 1.2); safe.add(safeLight);
+  // the door swings on hinges at its left edge
+  const hinge = new THREE.Group(); hinge.position.set(-.64, .82, .7); safe.add(hinge);
+  const door = new THREE.Group(); door.position.x = .64; hinge.add(door);
+  add(new THREE.Mesh(new RoundedBoxGeometry(1.3, 1.24, .09, 3, .04), std({ color: 0x8d1f31, metalness: .55, roughness: .32 })), door);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.3, .025, 10, 48), gold); rim.position.z = .06; door.add(rim);
+  const dial = new THREE.Group(); dial.position.z = .06; door.add(dial);
+  add(new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, .06, 48), [gold, std({ metalness: .7, roughness: .3, map: canvasTex(256, 256, (g) => {
+    g.fillStyle = '#d9a640'; g.fillRect(0, 0, 256, 256); g.translate(128, 128);
+    for (let i = 0; i < 40; i++) { g.save(); g.rotate(i / 40 * Math.PI * 2); g.fillStyle = '#5a3a10'; g.fillRect(-1.5, -118, 3, i % 5 ? 14 : 26); g.restore(); }
+    g.fillStyle = '#5a3a10'; g.font = '700 22px Nunito, sans-serif'; g.textAlign = 'center';
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; g.fillText(String(i * 5), Math.sin(a) * 74, -Math.cos(a) * 74 + 8); }
+    heart(g, -18, -20, 36, '#9b1027');
+  }) }), gold]), dial).rotation.x = Math.PI / 2;
+  const handle = new THREE.Group(); handle.position.set(.4, -.3, .06); door.add(handle);
+  add(new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .09, 16), gold), handle).rotation.x = Math.PI / 2;
+  for (let i = 0; i < 3; i++) {
+    const sp = new THREE.Group(); sp.rotation.z = i / 3 * Math.PI * 2; handle.add(sp);
+    add(new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, .24, 8), gold), sp).position.set(0, .12, .06);
+    add(new THREE.Mesh(new THREE.SphereGeometry(.04, 10, 8), gold), sp).position.set(0, .25, .06);
+  }
+  [.38, -.38].forEach(y => add(new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .2, 12), gold), safe).position.set(-.68, .82 + y, .72));
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(.62, .16), std({ metalness: .8, roughness: .3, map: canvasTex(256, 64, (g) => {
+    g.fillStyle = '#e2b04a'; g.fillRect(0, 0, 256, 64); g.fillStyle = '#5a1a14'; g.font = '700 34px Caveat, cursive'; g.textAlign = 'center'; g.fillText('open me, nana', 128, 44);
+  }) }));
+  plate.position.set(-.18, .4, .05); door.add(plate);
+  // little sparkles that burst out when it opens
+  const sparks = [];
+  for (let i = 0; i < 46; i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 3 ? 0xffd27a : 0xff8fb0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    s.scale.setScalar(rand(.12, .3)); safe.add(s);
+    sparks.push({ s, v: new THREE.Vector3(rand(-1.2, 1.2), rand(.4, 2.2), rand(1.2, 3)), d: rand(0, .5) });
+  }
+  const burst = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffe2a8, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+  burst.position.set(0, .82, .9); safe.add(burst);
+  pickable(safe, 'safe');
+
   /* ---------- camera ---------- */
   const T = new THREE.Vector3(0, 2.4, 0);
   const dir = new THREE.Vector3(0, .46, 1).normalize();
@@ -325,16 +376,63 @@ export function create({ canvas, photos, captions, film, onPick }) {
   }
   addEventListener('resize', fit); fit();
 
-  // camera state blends between the room view and the DVD close-up
-  let zoom = 0, zoomTo = 0, zoomFrom = 0, zoomT0 = 0, intro = 1;
+  // camera state blends between the room view and a close-up of the DVD player or the safe
+  let zoom = 0, zoomTo = 0, zoomFrom = 0, zoomT0 = 0, intro = 1, focus = 'dvd';
   const roomPos = new THREE.Vector3(), roomLook = new THREE.Vector3(), dvdPos = new THREE.Vector3(), dvdLook = new THREE.Vector3();
   function dvdView() {
-    screen.getWorldPosition(dvdLook);
-    const n = new THREE.Vector3(0, 0, 1).applyQuaternion(screen.getWorldQuaternion(new THREE.Quaternion()));
+    const target = focus === 'safe' ? inside : screen;
+    target.getWorldPosition(dvdLook);
+    const n = new THREE.Vector3(0, 0, 1).applyQuaternion(target.getWorldQuaternion(new THREE.Quaternion()));
     const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), th = tv * aspect;
+    if (focus === 'safe') {
+      const d = Math.max(1.5 / th, 1.7 / tv);
+      dvdPos.copy(dvdLook).addScaledVector(n, d).add(new THREE.Vector3(0, d * .28, 0));
+      return;
+    }
     const d = Math.max(1.75 / th, 1.6 / tv);
     dvdLook.y -= .45;                                       // leave room for the buttons below
     dvdPos.copy(dvdLook).addScaledVector(n, d);
+  }
+
+  /* ---------- the safe opening, then the land of flowers ---------- */
+  let mode = 'room', safeT0 = -1, garden = null, gardenUi = false;
+  const flash = document.getElementById('flash');
+  const say = (name) => dispatchEvent(new Event(name));
+  function openSafe() {
+    if (safeT0 >= 0) return;
+    if (!garden) garden = createGarden(renderer, { mobile });   // build the garden while the safe opens
+    focus = 'safe'; zoomFrom = zoom; zoomTo = 1; zoomT0 = performance.now(); hovered = null;
+    safeT0 = performance.now(); say('safe:open');
+  }
+  function resetSafe() {
+    safeT0 = -1; dial.rotation.z = 0; handle.rotation.z = 0; hinge.rotation.y = 0;
+    safeLight.intensity = 0; burst.material.opacity = 0; sparks.forEach(p => p.s.material.opacity = 0);
+  }
+  function animateSafe(now) {
+    if (safeT0 < 0) return 0;
+    const s = (now - safeT0) / 1000, k = (a, b) => ease(Math.min(1, Math.max(0, (s - a) / (b - a))));
+    dial.rotation.z = -k(.9, 2.3) * Math.PI * 4 + Math.sin(s * 40) * .01 * (s > .9 && s < 2.3);
+    handle.rotation.z = k(2.3, 2.8) * Math.PI / 2;
+    hinge.rotation.y = -k(2.8, 4.0) * 1.95;
+    safeLight.intensity = k(2.8, 3.6) * 9;
+    sparks.forEach(p => {
+      const u = Math.max(0, s - 3.0 - p.d);
+      p.s.position.set(0, .82, .8).addScaledVector(p.v, u * .9).add(new THREE.Vector3(0, -u * u * .25, 0));
+      p.s.material.opacity = u > 0 ? Math.max(0, 1 - u / 1.8) : 0;
+    });
+    burst.material.opacity = k(3.4, 4.8); burst.scale.setScalar(.5 + k(3.4, 5.2) * 6);
+    if (s > 4.5 && !flash.classList.contains('on')) flash.classList.add('on');
+    if (s > 5.4) {                                           // into the garden
+      mode = 'garden'; zoom = zoomFrom = zoomTo = 0; focus = 'dvd'; resetSafe();
+      garden.resize(); garden.start(); gardenUi = false;
+      say('garden:enter');
+      setTimeout(() => flash.classList.remove('on'), 120);
+    }
+    return k(3.6, 5.4);                                     // how far the camera pushes into the light
+  }
+  function leaveGarden() {
+    flash.classList.add('on');
+    setTimeout(() => { mode = 'room'; say('garden:exit'); flash.classList.remove('on'); }, 900);
   }
 
   /* ---------- picking, hover, swipe ---------- */
@@ -360,7 +458,10 @@ export function create({ canvas, photos, captions, film, onPick }) {
     if (e.pointerType === 'mouse' && zoomTo === 0) { hovered = pickAt(e); canvas.style.cursor = hovered ? 'pointer' : (panLimit ? 'grab' : 'default'); }
   });
   addEventListener('pointerup', e => {
-    if (down && !down.moved && e.target === canvas && zoomTo === 0) { const o = pickAt(e); if (o) onPick(o.userData.pick); }
+    if (down && !down.moved && e.target === canvas && zoomTo === 0 && mode === 'room') {
+      const o = pickAt(e);
+      if (o) o.userData.pick === 'safe' ? openSafe() : onPick(o.userData.pick);
+    }
     down = null;
   });
 
@@ -398,6 +499,12 @@ export function create({ canvas, photos, captions, film, onPick }) {
   /* ---------- loop ---------- */
   let t0 = performance.now();
   renderer.setAnimationLoop((now) => {
+    if (mode === 'garden') {
+      const tg = garden.update(now);
+      if (tg > 30 && !gardenUi) { gardenUi = true; say('garden:ui'); }
+      renderer.render(garden.scene, garden.camera);
+      return;
+    }
     const t = (now - t0) / 1000;
     intro = Math.max(0, 1 - t / 3.2);
     par.lerp(parT, .05);
@@ -407,7 +514,10 @@ export function create({ canvas, photos, captions, film, onPick }) {
     roomPos.copy(T).addScaledVector(dir, dist * (1 - ease(intro) * .25)).add(new THREE.Vector3(panX + sway - par.x * .9, par.y * .6 + ease(intro) * 1.2, 0));
     if (zoomTo !== zoomFrom) { const k = Math.min(1, (now - zoomT0) / 1100); zoom = zoomFrom + (zoomTo - zoomFrom) * ease(k); if (k === 1) zoomFrom = zoomTo; }
     if (zoom > 0) dvdView();
+    const push = animateSafe(now);
+    if (mode === 'garden') return;
     camera.position.lerpVectors(roomPos, dvdPos, zoom);
+    if (push > 0) camera.position.lerp(dvdLook, push * .9);
     const look = new THREE.Vector3().lerpVectors(roomLook, dvdLook, zoom);
     camera.lookAt(look);
 
@@ -423,7 +533,10 @@ export function create({ canvas, photos, captions, film, onPick }) {
 
   return {
     reveal() { t0 = performance.now(); },
-    zoomDvd(on) { zoomFrom = zoom; zoomTo = on ? 1 : 0; zoomT0 = performance.now(); hovered = null; },
+    zoomDvd(on) { focus = 'dvd'; zoomFrom = zoom; zoomTo = on ? 1 : 0; zoomT0 = performance.now(); hovered = null; },
+    openSafe,
+    leaveGarden,
+    replayGarden() { garden?.start(); gardenUi = false; },
   };
 }
 
