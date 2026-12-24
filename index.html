@@ -583,7 +583,7 @@ async function start3D() {
       onPick: pickObject
     });
     $('#room').classList.add('is3d');
-    if (innerWidth < innerHeight) $('#hint').textContent = 'tap the little things · swipe to look around ✿';
+    if (innerWidth < innerHeight) $('#hint').textContent = 'tap the little things · swipe to turn ✿';
   } catch (e) { console.warn('3D room unavailable, using the flat room', e); room3d = null; }
 }
 function pickObject(p) {
@@ -777,6 +777,9 @@ $('#enter').onclick = () => {
 
 /* ---------- the safe and the land of flowers (driven by room3d.js) ---------- */
 function gardenWords() { const w = $('#gardenText'); w.classList.remove('show'); void w.offsetWidth; w.classList.add('show'); }
+let roomHint = '';
+addEventListener('safe:near', () => { roomHint = $('#hint').textContent; $('#hint').textContent = 'tap the safe again to open it ♡'; });
+addEventListener('safe:far', () => { $('#hint').textContent = roomHint; });
 addEventListener('safe:open', () => { $('#hint').style.opacity = 0; });
 addEventListener('garden:enter', () => { $('#gardenUi').classList.add('hidden'); $('#pinCard').classList.add('hidden'); setTimeout(gardenWords, 600); });
 addEventListener('garden:ui', () => { $('#gardenUi').classList.remove('hidden'); if (GIFT_PIN) $('#pinCard').classList.remove('hidden'); });
@@ -786,7 +789,7 @@ $('#copyPin').onclick = async () => {
   catch (e) { const t = document.createElement('textarea'); t.value = GIFT_PIN; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
   $('#copyPin').textContent = '✓ copied'; toast('PIN copied ♡'); setTimeout(() => $('#copyPin').textContent = '⧉ copy', 2000);
 };
-addEventListener('garden:exit', () => { $('#gardenUi').classList.add('hidden'); $('#pinCard').classList.add('hidden'); $('#gardenText').classList.remove('show'); $('#hint').style.opacity = 1; });
+addEventListener('garden:exit', () => { if (roomHint) $('#hint').textContent = roomHint; $('#gardenUi').classList.add('hidden'); $('#pinCard').classList.add('hidden'); $('#gardenText').classList.remove('show'); $('#hint').style.opacity = 1; });
 $('#gardenBack').onclick = () => { $('#gardenUi').classList.add('hidden'); room3d?.leaveGarden(); };
 
 /* ---------- overlays ---------- */

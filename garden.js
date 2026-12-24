@@ -408,7 +408,7 @@ export function createGarden(renderer, { mobile, words = 'for you' }) {
     fly.uniforms.uRight.value.copy(right); fly.uniforms.uUp.value.copy(up);
     fly.uniforms.uScale.value = halfW * 2 * (aspect < .8 ? 1.45 : .8);
   }
-  function update(now) {
+  function update(now, turn) {
     const tg = (now - t0) / 1000; last = now;
     U.uTime.value = now / 1000;
     U.uGrow.value = clamp01(tg / 9);
@@ -432,6 +432,7 @@ export function createGarden(renderer, { mobile, words = 'for you' }) {
       look.copy(pos).addScaledVector(ENDDIR, 10).add(tmp.set(Math.sin(tg * .15) * .4, 0, 0));
     }
     camera.position.copy(pos); camera.lookAt(look);
+    if (turn) { camera.rotateOnWorldAxis(camera.up, turn.yaw); camera.rotateX(turn.pitch); }   // she can look around
     sky.position.copy(camera.position);
     // the moon rises in the evening
     const me = .03 + night * .42, ma = .5;

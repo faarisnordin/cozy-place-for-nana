@@ -373,8 +373,17 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
 
   /* ---------- camera ---------- */
   const T = new THREE.Vector3(0, 2.4, 0);
-  const dir = new THREE.Vector3(0, .46, 1).normalize();
-  let dist = 20, panX = 0, panLimit = 0, aspect = 1;
+  const dir = new THREE.Vector3();
+  let dist = 20, aspect = 1;
+  // finger / mouse rotation: one small orbit for the room, one for the safe close-up, one for the garden
+  const clamp = THREE.MathUtils.clamp;
+  const orbit = (maxYaw, minPitch, maxPitch, home = 0) => ({ yaw: 0, yawT: 0, pitch: home, pitchT: home, maxYaw, minPitch, maxPitch, home });
+  const roomTurn = orbit(.62, .16, .95, Math.atan(.46)), safeTurn = orbit(.75, -.18, .6), gardenTurn = orbit(1.2, -.35, .7);
+  let pinch = 1, pinchT = 1;
+  function turn(o, dYaw, dPitch) { o.yawT = clamp(o.yawT + dYaw, -o.maxYaw, o.maxYaw); o.pitchT = clamp(o.pitchT + dPitch, o.minPitch, o.maxPitch); }
+  let glide = .14;                                           // per-frame easing, set from the real frame time in the loop
+  function settle(o) { o.yaw += (o.yawT - o.yaw) * glide; o.pitch += (o.pitchT - o.pitch) * glide; }
+  function home(o, now) { o.yawT = 0; o.pitchT = o.home; if (now) { o.yaw = 0; o.pitch = o.home; } }
   const par = new THREE.Vector2(), parT = new THREE.Vector2();
   function fit() {
     const w = innerWidth, h = innerHeight; aspect = w / h;
@@ -382,14 +391,14 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
     const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), th = tv * aspect;
     const needW = aspect < .8 ? 4.2 : 6.6;               // phones see the middle and can swipe sideways
     dist = Math.max(4.9 / tv, needW / th);
-    panLimit = Math.max(0, 6.2 - dist * th);
-    panX = THREE.MathUtils.clamp(panX, -panLimit, panLimit);
+
   }
   addEventListener('resize', fit); fit();
 
   // camera state blends between the room view and a close-up of the DVD player or the safe
   let zoom = 0, zoomTo = 0, zoomFrom = 0, zoomT0 = 0, intro = 1, focus = 'dvd';
   const roomPos = new THREE.Vector3(), roomLook = new THREE.Vector3(), dvdPos = new THREE.Vector3(), dvdLook = new THREE.Vector3();
+  const UP = new THREE.Vector3(0, 1, 0);
   function dvdView() {
     const target = focus === 'safe' ? inside : screen;
     target.getWorldPosition(dvdLook);
@@ -397,7 +406,9 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
     const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), th = tv * aspect;
     if (focus === 'safe') {
       const d = Math.max(1.5 / th, 1.7 / tv);
-      dvdPos.copy(dvdLook).addScaledVector(n, d).add(new THREE.Vector3(0, d * .28, 0));
+      const off = n.multiplyScalar(d).add(new THREE.Vector3(0, d * .28, 0));
+      off.applyAxisAngle(new THREE.Vector3().crossVectors(off, UP).normalize(), safeTurn.pitch).applyAxisAngle(UP, safeTurn.yaw);
+      dvdPos.copy(dvdLook).add(off);
       return;
     }
     const d = Math.max(1.75 / th, 1.6 / tv);
@@ -409,11 +420,21 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
   let mode = 'room', safeT0 = -1, garden = null, gardenUi = false;
   const flash = document.getElementById('flash');
   const say = (name) => dispatchEvent(new Event(name));
-  function openSafe() {
+  const nearSafe = () => mode === 'room' && focus === 'safe' && zoomTo === 1 && safeT0 < 0;
+  const buildGarden = () => { garden ||= createGarden(renderer, { mobile, words: skyWords }); };
+  function zoomSafe(on) {                                    // first tap: come closer (and step back again)
     if (safeT0 >= 0) return;
-    if (!garden) garden = createGarden(renderer, { mobile, words: skyWords });   // build the garden while the safe opens
-    focus = 'safe'; zoomFrom = zoom; zoomTo = 1; zoomT0 = performance.now(); hovered = null;
-    safeT0 = performance.now(); say('safe:open');
+    focus = 'safe'; zoomFrom = zoom; zoomTo = on ? 1 : 0; zoomT0 = performance.now(); hovered = null;
+    if (on) { home(safeTurn, true); setTimeout(buildGarden, 1300); }   // build the garden while she looks at the safe
+    say(on ? 'safe:near' : 'safe:far');
+  }
+  function openSafe() {                                      // second tap: open it
+    if (safeT0 >= 0) return;
+    buildGarden(); home(safeTurn);
+    const close = focus === 'safe' && zoom > .9;
+    if (!close) { focus = 'safe'; zoomFrom = zoom; zoomTo = 1; zoomT0 = performance.now(); }
+    hovered = null;
+    safeT0 = performance.now() - (close ? 600 : 0); say('safe:open');
   }
   function resetSafe() {
     safeT0 = -1; dial.rotation.z = 0; handle.rotation.z = 0; hinge.rotation.y = 0;
@@ -435,6 +456,7 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
     if (s > 4.5 && !flash.classList.contains('on')) flash.classList.add('on');
     if (s > 5.4) {                                           // into the garden
       mode = 'garden'; zoom = zoomFrom = zoomTo = 0; focus = 'dvd'; resetSafe();
+      home(gardenTurn, true); home(roomTurn, true); pinch = pinchT = 1;
       garden.resize(); garden.start(); gardenUi = false;
       say('garden:enter');
       setTimeout(() => flash.classList.remove('on'), 120);
@@ -458,24 +480,57 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
     }
     return null;
   }
-  canvas.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, pan: panX, moved: false }; });
-  canvas.addEventListener('pointermove', e => {
-    if (e.pointerType === 'mouse') parT.set(e.clientX / innerWidth - .5, e.clientY / innerHeight - .5);
-    if (down && zoomTo === 0) {
-      const dx = e.clientX - down.x;
-      if (Math.abs(dx) > 8) down.moved = true;
-      if (down.moved && panLimit > 0) panX = THREE.MathUtils.clamp(down.pan - dx / innerWidth * dist * .5, -panLimit, panLimit);
-    }
-    if (e.pointerType === 'mouse' && zoomTo === 0) { hovered = pickAt(e); canvas.style.cursor = hovered ? 'pointer' : (panLimit ? 'grab' : 'default'); }
+  // one finger turns the view, two fingers pinch closer or twist; a tap that does not move picks things
+  const fingers = new Map();
+  let two = null, lastDrag = 0;
+  const active = () => mode === 'garden' ? gardenTurn : nearSafe() ? safeTurn : zoomTo === 0 ? roomTurn : null;
+  const spread = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x) }; };
+  canvas.addEventListener('pointerdown', e => {
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (fingers.size === 1) down = { x: e.clientX, y: e.clientY, moved: false };
+    else { if (down) down.moved = true; two = fingers.size === 2 ? spread() : null; }
   });
-  addEventListener('pointerup', e => {
-    if (down && !down.moved && e.target === canvas && zoomTo === 0 && mode === 'room') {
-      const o = pickAt(e);
-      if (o) o.userData.pick === 'safe' ? openSafe() : onPick(o.userData.pick);
+  addEventListener('pointermove', e => {
+    const f = fingers.get(e.pointerId), o = active();
+    if (f) {
+      const dx = e.clientX - f.x, dy = e.clientY - f.y;
+      f.x = e.clientX; f.y = e.clientY;
+      if (two && fingers.size === 2) {
+        const s = spread(); let da = s.a - two.a;
+        if (da > Math.PI) da -= Math.PI * 2; else if (da < -Math.PI) da += Math.PI * 2;
+        if (o) { turn(o, da, 0); lastDrag = performance.now(); }
+        if (o === roomTurn) pinchT = clamp(pinchT * two.d / Math.max(1, s.d), .5, 1.12);
+        two = s;
+      } else if (down && fingers.size === 1) {
+        if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) down.moved = true;
+        if (down.moved && o) {
+          const k = 1.9 / Math.min(innerWidth, 900);
+          turn(o, o === gardenTurn ? dx * k : -dx * k, dy * k * .8);
+          lastDrag = performance.now();
+        }
+      }
+    }
+    if (e.pointerType === 'mouse') {
+      parT.set(e.clientX / innerWidth - .5, e.clientY / innerHeight - .5);
+      if (f || e.target !== canvas) return;
+      const o2 = mode === 'room' && (zoomTo === 0 || nearSafe()) ? pickAt(e) : null;
+      hovered = zoomTo === 0 ? o2 : null;
+      canvas.style.cursor = o2 && (zoomTo === 0 || o2 === safe) ? 'pointer' : 'grab';
+    }
+  });
+  const lift = (e, tap) => {
+    if (!fingers.delete(e.pointerId)) return;
+    two = null;
+    if (fingers.size) return;                                // wait for the last finger
+    if (tap && down && !down.moved && mode === 'room') {
+      const o = pickAt(e), pick = o && o.userData.pick;
+      if (nearSafe()) { if (zoom > .85) pick === 'safe' ? openSafe() : zoomSafe(false); }
+      else if (zoomTo === 0 && pick) pick === 'safe' ? zoomSafe(true) : onPick(pick);
     }
     down = null;
-  });
-
+  };
+  addEventListener('pointerup', e => lift(e, true));
+  addEventListener('pointercancel', e => lift(e, false));
   /* ---------- the DVD screen ---------- */
   let lastShot = -1, shotAt = 0;
   function drawScreen(now) {
@@ -508,10 +563,13 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
   }
 
   /* ---------- loop ---------- */
-  let t0 = performance.now();
+  let t0 = performance.now(), prev = t0;
   renderer.setAnimationLoop((now) => {
+    const dt = Math.min(.25, Math.max(0, (now - prev) / 1000)); prev = now; glide = 1 - Math.exp(-dt * 9);
     if (mode === 'garden') {
-      const tg = garden.update(now);
+      if (!fingers.size && now - lastDrag > 2500) { const b = Math.exp(-dt * 1.8); gardenTurn.yawT *= b; gardenTurn.pitchT *= b; }   // drift back to the path
+      settle(gardenTurn);
+      const tg = garden.update(now, gardenTurn);
       if (tg > 30 && !gardenUi) { gardenUi = true; say('garden:ui'); }
       renderer.render(garden.scene, garden.camera);
       return;
@@ -519,10 +577,15 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
     const t = (now - t0) / 1000;
     intro = Math.max(0, 1 - t / 3.2);
     par.lerp(parT, .05);
+    settle(roomTurn); settle(safeTurn); pinch += (pinchT - pinch) * glide;
+    dir.set(Math.sin(roomTurn.yaw) * Math.cos(roomTurn.pitch), Math.sin(roomTurn.pitch), Math.cos(roomTurn.yaw) * Math.cos(roomTurn.pitch));
+    // turning also slides along the desk, so a phone can reach the things at the sides
+    const halfView = dist * pinch * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect;
+    const panX = roomTurn.yaw / roomTurn.maxYaw * Math.max(0, 5.6 - halfView);
     // room view: slow settle-in dolly, a gentle idle sway and mouse parallax
     const sway = Math.sin(t * .25) * .12;
     roomLook.copy(T).add(new THREE.Vector3(panX * .92 + par.x * .3, -par.y * .2, 0));
-    roomPos.copy(T).addScaledVector(dir, dist * (1 - ease(intro) * .25)).add(new THREE.Vector3(panX + sway - par.x * .9, par.y * .6 + ease(intro) * 1.2, 0));
+    roomPos.copy(T).addScaledVector(dir, dist * pinch * (1 - ease(intro) * .25)).add(new THREE.Vector3(panX + sway - par.x * .9, par.y * .6 + ease(intro) * 1.2, 0));
     if (zoomTo !== zoomFrom) { const k = Math.min(1, (now - zoomT0) / 1100); zoom = zoomFrom + (zoomTo - zoomFrom) * ease(k); if (k === 1) zoomFrom = zoomTo; }
     if (zoom > 0) dvdView();
     const push = animateSafe(now);
@@ -545,7 +608,7 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
   return {
     reveal() { t0 = performance.now(); },
     zoomDvd(on) { focus = 'dvd'; zoomFrom = zoom; zoomTo = on ? 1 : 0; zoomT0 = performance.now(); hovered = null; },
-    openSafe,
+    openSafe, zoomSafe,
     leaveGarden,
     replayGarden() { garden?.start(); gardenUi = false; },
   };

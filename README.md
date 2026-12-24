@@ -8,13 +8,13 @@ A little digital gift: a field of roses opens onto a warm, illustrated desk. Tap
 - **Polaroids and photo frame**: open a photo up close.
 - **Teapot**: a warm cup of tea.
 - **Flowers in the vase**: the bouquet ending.
-- **The little red safe**: the dial spins, the door swings open with golden light, and the camera flies inside into the land of flowers (`garden.js`): a spiral down from a sunset sky into a field of roses, peonies, marigolds and ferns that never wilts, then night, a rising moon, and fireflies that gather into "for you" with hearts.
+- **The little red safe**: the first tap zooms in, the second opens it (tap anywhere else to step back). The dial spins, the door swings open with golden light, and the camera flies inside into the land of flowers (`garden.js`): a spiral down from a sunset sky into a field of roses, peonies, marigolds and ferns that never wilts, then night, a rising moon, and fireflies that gather into "for you" with hearts.
 
 Background music is "Perfect" (Ed Sheeran, piano version) played from YouTube by a hidden player (`musicYoutube` in `CONFIG`); it starts when she taps "come in".
 
 ## The room
 
-The room is a real 3D scene (`room3d.js`, three.js from a CDN) with warm lights, soft shadows and the photos on the wall, in the frame, on the album and on the DVD case. On phones she can swipe sideways to look around. If 3D can't start, the page falls back to the flat illustrated room.
+The room is a real 3D scene (`room3d.js`, three.js from a CDN) with warm lights, soft shadows and the photos on the wall, in the frame, on the album and on the DVD case. Swiping with one finger (or dragging the mouse) turns the view in the room, around the safe and in the garden; in the room, two fingers pinch closer or twist. If 3D can't start, the page falls back to the flat illustrated room.
 
 ## Personalise
 
