@@ -20,18 +20,13 @@ The room is a real 3D scene (`room3d.js`, three.js from a CDN) with warm lights,
 
 Edit the `CONFIG` block near the bottom of `index.html` to change the song title, the captions (one per photo) and the letter.
 
-## Photos (locked with a passcode)
+## Photos
 
-The photos are only ever pushed encrypted. The rose screen asks for a 6-digit passcode, then the page decrypts `locked/1.enc` … `locked/N.enc` in the browser (PBKDF2-SHA256 → AES-256-CBC + HMAC-SHA256, the same as special-for-nana). A wrong passcode opens nothing.
+The photos are `photos/1.jpg` … `photos/15.jpg` (square works best). They are not locked: anyone with the link, or who finds this public repository, can see them. The page asks search engines not to index it.
 
-To change the photos or the passcode:
+To change them, replace the files and set `PHOTO_COUNT` in `index.html` if the number changes. The PIN at the end of the garden is scrambled with `photos/1.jpg`, so `PIN_X` must be made again if that file changes.
 
-1. Put the originals in `photos/` as `1.jpg`, `2.jpg`, … (square works best). `photos/` is git-ignored and never leaves this computer.
-2. Run `powershell -ExecutionPolicy Bypass -File tools\lock-photos.ps1` and type the passcode twice (hidden).
-3. Commit and push the new `locked/` folder.
-
-Captions and the letter are in `CONFIG` in `index.html`, so anyone who reads the page source can see them. Only the photos are locked.
-
+Captions and the letter are in `CONFIG` in `index.html`.
 ## Run locally
 
-`powershell -ExecutionPolicy Bypass -File serve.ps1`, then open http://localhost:8080. Opening `index.html` straight from disk won't work, because the browser can't fetch `locked/` from a file path.
+`powershell -ExecutionPolicy Bypass -File serve.ps1`, then open http://localhost:8080. Opening `index.html` straight from disk won't work, because the browser can't fetch `photos/` from a file path.

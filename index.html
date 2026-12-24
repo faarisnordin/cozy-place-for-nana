@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>A Cozy Place for Nana</title>
+<meta name="robots" content="noindex, nofollow, noimageindex">
 <meta name="theme-color" content="#e9a07c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,18 +35,7 @@
   #introCard p{font-family:Caveat,cursive;font-size:23px;margin:0 0 18px;color:#6b3a33}
   .pill-btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:999px;background:#9b1027;color:#fff;font-weight:700;box-shadow:0 6px 18px rgba(155,16,39,.4)}
   .pill-btn:active{transform:scale(.96)}
-  /* passcode */
-  #dots{display:flex;justify-content:center;gap:12px;margin:2px 0 8px}
-  #dots i{width:13px;height:13px;border-radius:50%;border:2px solid #b5485a;transition:background .2s}
-  #dots i.on{background:#b5485a}
-  #dots.shake{animation:shake .4s}
-  @keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
-  #pinMsg{min-height:20px;font-size:13px;color:#b5485a;margin-bottom:6px}
-  #pad{display:grid;grid-template-columns:repeat(3,58px);gap:10px;justify-content:center}
-  #pad button{height:58px;border-radius:50%;background:#fbe3e6;color:#9b1027;font-size:22px;font-weight:700}
-  #pad button:active{background:#f3b6c2}
-  #pad button.ghost{background:none;font-size:15px}
-  #introCard.busy #pad{opacity:.4;pointer-events:none}
+  #loadMsg{min-height:20px;font-size:13px;color:#b5485a}
 
   /* ================= 2. The room ================= */
   #room{position:fixed;inset:0;overflow:hidden;
@@ -249,14 +239,7 @@
     <small>a little gift for</small>
     <h1>Nana</h1>
     <p>I made you a cozy little place.<br>Come in, stay a while ♡</p>
-    <div id="lockArea">
-      <div id="dots"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <div id="pinMsg">enter our passcode</div>
-      <div id="pad">
-        <button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button>
-        <button>7</button><button>8</button><button>9</button><button class="ghost" data-k="clear">clear</button><button>0</button><button class="ghost" data-k="back">⌫</button>
-      </div>
-    </div>
+    <div id="loadMsg">getting your room ready…</div>
     <button class="pill-btn hidden" id="enter">come in ✿</button>
   </div>
 </section>
@@ -520,13 +503,10 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const NS = 'http://www.w3.org/2000/svg';
 const rand = (a, b) => a + Math.random() * (b - a);
 
-/* ---------- locked photos ----------
-   locked/N.enc are the photos encrypted with the passcode (tools/lock-photos.ps1):
-   PBKDF2-SHA256 → AES-256-CBC + HMAC-SHA256, blob = IV(16) | ciphertext | HMAC(32).
-   SALT and ITER must match the script. */
-const SALT = 'Ww9l4C3j7gx6bEPrlBYbsQ==', ITER = 310000;
-// The PIN shown at the end of the garden, scrambled with SHA-256(first photo + "pin"),
-// so it only exists once the passcode has opened the photos (never in plain text here).
+/* ---------- photos and the garden PIN ---------- */
+const PHOTO_COUNT = 15;                  // photos/1.jpg … photos/15.jpg
+// The PIN shown at the end of the garden, scrambled with SHA-256(photos/1.jpg + "pin").
+// This only keeps it out of plain sight in the source; changing photos/1.jpg changes the result.
 const PIN_X = 'iJ1GEMDP';
 const LETTER_URL = 'https://surat-untuk-nana.fower.workers.dev/';
 let GIFT_PIN = '';
@@ -536,38 +516,21 @@ async function revealPin(photoBytes) {
   GIFT_PIN = new TextDecoder().decode(x.map((b, i) => b ^ h[i]));
   $('#pinValue').textContent = GIFT_PIN;
 }
-const PHOTOS = [];                       // blob: URLs, filled after unlock
+const PHOTOS = [];                       // blob: URLs, filled once loaded
 const photo = i => PHOTOS[(i + PHOTOS.length) % PHOTOS.length];
 const cs = crypto.subtle;
 const fetchBytes = url => fetch(url).then(r => { if (!r.ok) throw new Error(url); return r.arrayBuffer(); }).then(b => new Uint8Array(b));
-async function deriveKeys(code) {
-  const base = await cs.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
-  const salt = Uint8Array.from(atob(SALT), c => c.charCodeAt(0));
-  const bits = new Uint8Array(await cs.deriveBits({name: 'PBKDF2', salt, iterations: ITER, hash: 'SHA-256'}, base, 512));
-  return {
-    aes: await cs.importKey('raw', bits.slice(0, 32), 'AES-CBC', false, ['decrypt']),
-    mac: await cs.importKey('raw', bits.slice(32), {name: 'HMAC', hash: 'SHA-256'}, false, ['verify'])
-  };
-}
-async function openBlob(k, blob) {   // null when the passcode is wrong
-  const body = blob.slice(0, -32), tag = blob.slice(-32);
-  if (!await cs.verify('HMAC', k.mac, tag, body)) return null;
-  return new Uint8Array(await cs.decrypt({name: 'AES-CBC', iv: body.slice(0, 16)}, k.aes, body.slice(16)));
-}
-async function unlock(code) {
-  const {count} = await fetch('locked/manifest.json').then(r => r.json());
-  const k = await deriveKeys(code);
-  const first = await openBlob(k, await fetchBytes('locked/1.enc'));
-  if (!first) return false;
-  await revealPin(first);
-  const all = [first, ...await Promise.all(Array.from({length: count - 1}, async (_, i) => openBlob(k, await fetchBytes(`locked/${i + 2}.enc`))))];
+async function loadRoom() {
+  const all = await Promise.all(Array.from({length: PHOTO_COUNT}, (_, i) => fetchBytes(`photos/${i + 1}.jpg`)));
+  await revealPin(all[0]);
   all.forEach(b => PHOTOS.push(URL.createObjectURL(new Blob([b], {type: 'image/jpeg'}))));
   fillPhotos();
+  // let the roses finish blooming first: building the 3D room keeps the phone busy and would freeze them
+  const blooming = [$('#introCard'), ...$$('#roses .rose')].flatMap(e => e.getAnimations()).map(a => a.finished.catch(() => {}));
+  await Promise.race([Promise.all(blooming), new Promise(r => setTimeout(r, 6000))]);
   await start3D();
-  return true;
 }
-
-/* the 3D room: built once the photos are unlocked; if it can't start, the flat room stays */
+/* the 3D room: built once the photos are loaded; if it can't start, the flat room stays */
 let room3d = null;
 async function start3D() {
   try {
@@ -600,27 +563,12 @@ function fillPhotos() {
   $('#albumCover img').src = photo(6);
 }
 
-/* passcode pad */
-(function pinPad() {
-  let code = '';
-  const dots = $$('#dots i'), msg = $('#pinMsg'), card = $('#introCard');
-  const draw = () => dots.forEach((d, i) => d.classList.toggle('on', i < code.length));
-  $$('#pad button').forEach(b => b.onclick = async () => {
-    const k = b.dataset.k;
-    if (k === 'clear') code = ''; else if (k === 'back') code = code.slice(0, -1); else if (code.length < 6) code += b.textContent;
-    draw();
-    if (code.length < 6) return;
-    card.classList.add('busy'); msg.textContent = 'opening…';
-    let ok = false;
-    try { ok = await unlock(code); } catch (e) { msg.textContent = 'couldn’t load the photos, try again'; }
-    card.classList.remove('busy');
-    if (ok) { $('#lockArea').classList.add('hidden'); $('#enter').classList.remove('hidden'); return; }
-    if (msg.textContent === 'opening…') msg.textContent = 'not quite, try again ♡';
-    $('#dots').classList.add('shake'); setTimeout(() => $('#dots').classList.remove('shake'), 400);
-    code = ''; draw();
-  });
+/* the roses wait until the room is ready, then "come in" appears */
+(async function prepare() {
+  const msg = $('#loadMsg');
+  try { await loadRoom(); msg.classList.add('hidden'); $('#enter').classList.remove('hidden'); }
+  catch (e) { msg.textContent = 'couldn’t load the photos, tap here to try again'; msg.onclick = () => location.reload(); }
 })();
-
 /* ---------- a drawn rose (layered petals) ---------- */
 // each petal is shaded: deep at its base, soft and light at its curled edge
 const gradCache = {};
