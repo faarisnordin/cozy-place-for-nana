@@ -97,13 +97,13 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
   const key = new THREE.DirectionalLight(0xffc48f, 2.5);
   key.position.set(3.5, 11, 7); key.target.position.set(0, 0, -.5); scene.add(key.target);
   key.castShadow = true; key.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
-  Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 });
+  Object.assign(key.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 34 });
   key.shadow.radius = 5; key.shadow.bias = -.0006; key.shadow.normalBias = .02;
   scene.add(key);
   const fill = new THREE.DirectionalLight(0xffc9d6, .5); fill.position.set(-6, 5, 4); scene.add(fill);
 
   /* the nook: back wall, side walls, desk */
-  const W = 13, D0 = -3, D1 = 7, H = 13;
+  const W = 18.2, D0 = -4.4, D1 = 8.6, H = 15.6;
   add(new THREE.Mesh(new THREE.PlaneGeometry(W, H), std({ map: wallTex(W / 2.6, H / 2.6), roughness: .9 })), scene, false).position.set(0, H / 2 - .2, D0);
   [-1, 1].forEach(s => {
     const m = add(new THREE.Mesh(new THREE.PlaneGeometry(D1 - D0, H), std({ map: wallTex((D1 - D0) / 2.6, H / 2.6), roughness: .9, color: 0xf0e0d4 })), scene, false);
@@ -116,19 +116,19 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
   // bunting along the front edge
   const bcols = [0xf29bb0, 0x9fcf9f, 0xf6d27a, 0xb8a3e6, 0xf4a483];
   const flag = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-.28, 0), new THREE.Vector2(.28, 0), new THREE.Vector2(0, -.55)]));
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 30; i++) {
     const m = new THREE.Mesh(flag, std({ color: bcols[i % 5], roughness: .8, side: THREE.DoubleSide }));
-    m.position.set(-6.2 + i * .6, -1.25 - Math.sin(i / 21 * Math.PI) * .15, D1 + .24); scene.add(m);
+    m.position.set(-8.7 + i * .6, -1.25 - Math.sin(i / 29 * Math.PI) * .15, D1 + .24); scene.add(m);
   }
 
   /* fairy lights along the top of the back wall */
   const bulbs = [];
   const wirePts = [];
-  for (let i = 0; i <= 60; i++) { const t = i / 60, x = -W / 2 + t * W; wirePts.push(new THREE.Vector3(x, 8.4 - Math.abs(Math.sin(t * Math.PI * 2)) * .75, D0 + .06)); }
+  for (let i = 0; i <= 60; i++) { const t = i / 60, x = -W / 2 + t * W; wirePts.push(new THREE.Vector3(x, 7.85 - Math.abs(Math.sin(t * Math.PI * 2)) * .75, D0 + .06)); }
   const wire = new THREE.CatmullRomCurve3(wirePts);
   scene.add(new THREE.Mesh(new THREE.TubeGeometry(wire, 200, .015, 5), new THREE.MeshBasicMaterial({ color: 0x3a2a1e })));
-  for (let i = 1; i < 32; i++) {
-    const p = wire.getPoint(i / 32);
+  for (let i = 1; i < 44; i++) {
+    const p = wire.getPoint(i / 44);
     const b = new THREE.Mesh(new THREE.SphereGeometry(.055, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe3a6 }));
     b.position.set(p.x, p.y - .08, p.z + .02); scene.add(b);
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc46e, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
@@ -142,13 +142,13 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
   const pc = [new THREE.Color('#d81f3f'), new THREE.Color('#ef6f87'), new THREE.Color('#b8122e')], mtx = new THREE.Matrix4(), q = new THREE.Quaternion();
   for (let i = 0; i < 70; i++) {
     q.setFromEuler(new THREE.Euler(rand(-.2, .2), rand(0, 6.3), rand(-.2, .2)));
-    mtx.compose(new THREE.Vector3(rand(-6, 6), .02, rand(-2.5, 6.6)), q, new THREE.Vector3().setScalar(rand(.7, 1.3)));
+    mtx.compose(new THREE.Vector3(rand(-8.4, 8.4), .02, rand(-3.8, 8.2)), q, new THREE.Vector3().setScalar(rand(.7, 1.3)));
     petals.setMatrixAt(i, mtx); petals.setColorAt(i, pc[i % 3]);
   }
   petals.receiveShadow = true; scene.add(petals);
 
   /* books on the left */
-  const books = new THREE.Group(); books.position.set(-4.5, 0, -1.7);
+  const books = new THREE.Group(); books.position.set(-6.8, 0, -3);
   [[.62, 3.1, '#e9a1b4', '#f7d4dc', 'love notes', 'dots'], [.55, 2.8, '#9a7bd1', '#c9b6ee', 'poems', 'stripes'], [.5, 3.3, '#e7c25e', '#f6e3a4', 'us', 'dots'], [.58, 2.9, '#8fbf98', '#cfe8d2', 'someday', 'stripes']]
     .forEach(([w, h, base, acc, title, pat], i) => {
       const g = new THREE.Group(); g.position.set(-.9 + i * .66, 0, 0);
@@ -158,8 +158,8 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
     });
   scene.add(books);
 
-  // the photo album, leaning against the books
-  const album = new THREE.Group(); album.position.set(-3.05, 0, .05);
+  // the photo album
+  const album = new THREE.Group(); album.position.set(-3.5, 0, -1.3);
   const albumBody = new THREE.Group(); albumBody.rotation.x = -.16; album.add(albumBody);
   add(new THREE.Mesh(new RoundedBoxGeometry(1.9, 2.5, .32, 3, .05), std({ color: 0x8c3b4c, roughness: .6 })), albumBody).position.y = 1.25;
   const albumCover = new THREE.Mesh(new THREE.PlaneGeometry(1.84, 2.44), std({ roughness: .55, map: canvasTex(384, 512, (g) => {
@@ -174,7 +174,7 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
   pickable(album, 'album');
 
   // a little plant
-  const plant = new THREE.Group(); plant.position.set(-5.4, 0, 1.4);
+  const plant = new THREE.Group(); plant.position.set(-6.9, 0, 1.2);
   add(new THREE.Mesh(new THREE.CylinderGeometry(.42, .32, .75, 24), std({ color: 0xd9775a, roughness: .8 })), plant).position.y = .375;
   add(new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .04, 24), std({ color: 0x4a3426 })), plant).position.y = .73;
   for (let i = 0; i < 9; i++) {
@@ -186,7 +186,7 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
 
   /* the portable DVD player */
   const silver = std({ color: 0xd9d5da, metalness: .55, roughness: .32 });
-  const dvd = new THREE.Group(); dvd.position.set(0, 0, -.7);
+  const dvd = new THREE.Group(); dvd.position.set(0, 0, -1.3);
   add(new THREE.Mesh(new RoundedBoxGeometry(3.4, .55, 2.5, 4, .12), silver), dvd).position.y = .275;
   add(new THREE.Mesh(new THREE.CylinderGeometry(.82, .82, .04, 48), std({ color: 0xc9c4cb, metalness: .5, roughness: .25 })), dvd).position.set(-.45, .56, .1);
   add(new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, .05, 24), std({ color: 0xb6b0b8, metalness: .5, roughness: .3 })), dvd).position.set(-.45, .57, .1);
@@ -211,7 +211,7 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
   pickable(dvd, 'dvd');
 
   /* the photo frame on the right */
-  const frame = new THREE.Group(); frame.position.set(3.35, 0, -1.6);
+  const frame = new THREE.Group(); frame.position.set(5.1, 0, -2.6);
   const frameBody = new THREE.Group(); frameBody.rotation.x = -.13; frame.add(frameBody);
   add(new THREE.Mesh(new RoundedBoxGeometry(2.0, 2.55, .16, 3, .04), std({ color: 0xd65a2e, roughness: .45 })), frameBody).position.y = 1.3;
   const mat = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.25), std({ color: 0xfbf6ef, roughness: .9 })); mat.position.set(0, 1.3, .082); frameBody.add(mat);
@@ -220,7 +220,7 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
   pickable(frame, 'photo:0');
 
   /* glass vase with pink flowers (the ending) */
-  const vase = new THREE.Group(); vase.position.set(2.05, 0, -1.2);
+  const vase = new THREE.Group(); vase.position.set(2.8, 0, -2);
   const prof = [[0, 0], [.26, 0], [.3, .12], [.26, .5], [.15, .85], [.13, 1.0], [.17, 1.08]].map(([r, y]) => new THREE.Vector2(r, y));
   add(new THREE.Mesh(new THREE.LatheGeometry(prof, 32), new THREE.MeshPhysicalMaterial({ color: 0xe8f6ff, transparent: true, opacity: .32, roughness: .05, metalness: 0, clearcoat: 1, side: THREE.DoubleSide })), vase, false);
   add(new THREE.Mesh(new THREE.CylinderGeometry(.24, .27, .45, 24), std({ color: 0xcfeaf2, transparent: true, opacity: .35 })), vase, false).position.y = .25;
@@ -239,7 +239,7 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
   pickable(vase, 'vase');
 
   /* teapot with polka dots, cup of tea */
-  const tea = new THREE.Group(); tea.position.set(4.1, 0, 1.0); tea.rotation.y = -.6;
+  const tea = new THREE.Group(); tea.position.set(6.6, 0, 1.0); tea.rotation.y = -.6;
   const potTex = canvasTex(512, 256, (g) => { g.fillStyle = '#e66f3c'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#fff3e2'; for (let y = 16; y < 256; y += 32) for (let x = (y / 32 % 2) * 16 + 8; x < 512; x += 32) { g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); } });
   const pot = add(new THREE.Mesh(new TeapotGeometry(.62, 10), std({ map: potTex, roughness: .28, metalness: 0 })), tea);
   pot.position.y = .48;
@@ -254,21 +254,21 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
 
   /* candles in tulip glass holders */
   const flames = [];
-  [[1.75, 1.1], [-1.9, 1.5]].forEach(([x, z]) => {
+  [[1.95, 1.0], [-2.2, 1.1]].forEach(([x, z]) => {
     const c = new THREE.Group(); c.position.set(x, 0, z);
     add(new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [.22, 0], [.3, .1], [.36, .38], [.42, .55], [.4, .56], [.33, .38], [0, .1]].map(([r, y]) => new THREE.Vector2(r, y)), 6), std({ color: 0xe9cf7a, emissive: 0xff9a2e, emissiveIntensity: .22, transparent: true, opacity: .7, roughness: .2, flatShading: true, side: THREE.DoubleSide })), c, false);
     add(new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, .25, 20), std({ color: 0xfff1dc, emissive: 0xffa040, emissiveIntensity: .15 })), c, false).position.y = .2;
     const core = new THREE.Mesh(new THREE.SphereGeometry(.05, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffe08a, toneMapped: false }));
     core.scale.set(1, 2.4, 1); core.position.y = .42; c.add(core);
     const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffb54a, blending: THREE.AdditiveBlending, depthWrite: false })); f.position.y = .48; f.scale.set(.3, .5, 1); c.add(f);
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff9a3a, blending: THREE.AdditiveBlending, depthWrite: false, opacity: .45 })); halo.position.y = .45; halo.scale.setScalar(2.4); c.add(halo);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff9a3a, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, opacity: .45 })); halo.position.y = .45; halo.scale.setScalar(2.4); c.add(halo);
     const pl = new THREE.PointLight(0xffa14a, 3.5, 6, 2); pl.position.y = .7; c.add(pl);
     flames.push({ f, halo, pl, ph: rand(0, 9) });
     scene.add(c);
   });
 
   /* the notebook */
-  const note = new THREE.Group(); note.position.set(-3.2, 0, 3.6); note.rotation.y = .22;
+  const note = new THREE.Group(); note.position.set(-3.5, 0, 3.9); note.rotation.y = .22;
   add(new THREE.Mesh(new RoundedBoxGeometry(2.2, .16, 1.7, 2, .04), std({ color: 0x1d1a1a, roughness: .7 })), note).position.y = .08;
   const nt = new THREE.Mesh(new THREE.PlaneGeometry(2.16, 1.66), std({ roughness: .7, map: canvasTex(512, 384, (g) => {
     g.fillStyle = '#1c1919'; g.fillRect(0, 0, 512, 384);
@@ -281,7 +281,7 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
   pickable(note, 'note');
 
   /* the open DVD case lying on the desk */
-  const dcase = new THREE.Group(); dcase.position.set(.4, 0, 2.6); dcase.rotation.y = -.08;
+  const dcase = new THREE.Group(); dcase.position.set(-.1, 0, 2.9); dcase.rotation.y = -.08;
   add(new THREE.Mesh(new RoundedBoxGeometry(1.5, .08, 2, 2, .03), std({ color: 0xe8ecef, roughness: .3 })), dcase).position.set(-.78, .04, 0);
   const cv = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.9), std({ roughness: .5, map: canvasTex(280, 380, (g) => {
     cover(g, photos[2], 0, 0, 280, 380);
@@ -302,7 +302,7 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
   pickable(dcase, 'case');
 
   /* polaroids pinned on the wall */
-  [[-5.1, 5.6, -.12, 1, 'my favourite smile'], [-3.75, 6.1, .08, 4, 'us, being us'], [3.9, 5.9, .1, 8, 'keep this one forever'], [5.2, 4.9, -.06, 3, 'the day I knew'], [-5.4, 4.1, .05, 11, 'look at us']]
+  [[-7.0, 5.9, -.12, 1, 'my favourite smile'], [-4.4, 6.2, .08, 4, 'us, being us'], [4.4, 6.2, .1, 8, 'keep this one forever'], [6.9, 5.4, -.06, 3, 'the day I knew'], [-3.6, 4.3, .05, 11, 'look at us']]
     .forEach(([x, y, r, i, cap]) => {
       const g = new THREE.Group(); g.position.set(x, y, D0 + .03); g.rotation.z = r;
       const m = add(new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.25), std({ map: polaroidTex(photos[i % photos.length], cap), roughness: .7 })), g); m.castShadow = true;
@@ -312,7 +312,7 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
 
   /* the little safe: tap it and it unlocks, opens, and leads into the land of flowers */
   const gold = std({ color: 0xe2b04a, metalness: .9, roughness: .25 });
-  const safe = new THREE.Group(); safe.position.set(2.6, 0, 3.75); safe.rotation.y = -.3;
+  const safe = new THREE.Group(); safe.position.set(3.1, 0, 3.9); safe.rotation.y = -.3;
   const safeRed = std({ color: 0x7a1626, metalness: .55, roughness: .38 });
   add(new THREE.Mesh(new RoundedBoxGeometry(1.5, 1.45, 1.35, 4, .1), safeRed), safe).position.y = .82;
   [[-.6, -.55], [.6, -.55], [-.6, .55], [.6, .55]].forEach(([x, z]) => add(new THREE.Mesh(new THREE.CylinderGeometry(.08, .1, .1, 12), gold), safe).position.set(x, .05, z));
@@ -389,8 +389,8 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
     const w = innerWidth, h = innerHeight; aspect = w / h;
     renderer.setSize(w, h, false); camera.aspect = aspect; camera.updateProjectionMatrix();
     const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), th = tv * aspect;
-    const needW = aspect < .8 ? 4.2 : 6.6;               // phones see the middle and can swipe sideways
-    dist = Math.max(4.9 / tv, needW / th);
+    const needW = aspect < .8 ? 4.6 : 8.2;               // phones see the middle and can swipe sideways
+    dist = Math.max(6.1 / tv, needW / th);
 
   }
   addEventListener('resize', fit); fit();
@@ -611,7 +611,7 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
     dir.set(Math.sin(roomTurn.yaw) * Math.cos(roomTurn.pitch), Math.sin(roomTurn.pitch), Math.cos(roomTurn.yaw) * Math.cos(roomTurn.pitch));
     // turning also slides along the desk, so a phone can reach the things at the sides
     const halfView = dist * pinch * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect;
-    const panX = roomTurn.yaw / roomTurn.maxYaw * Math.max(0, 5.6 - halfView);
+    const panX = roomTurn.yaw / roomTurn.maxYaw * Math.max(0, 7.4 - halfView);
     // room view: slow settle-in dolly, a gentle idle sway and mouse parallax
     const sway = Math.sin(t * .25) * .12;
     roomLook.copy(T).add(new THREE.Vector3(panX * .92 + par.x * .3, -par.y * .2, 0));
