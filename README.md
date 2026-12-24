@@ -14,7 +14,7 @@ Background music is "Perfect" (Ed Sheeran, piano version) played from YouTube by
 
 ## The room
 
-The room is a real 3D scene (`room3d.js`, three.js from a CDN) with warm lights, soft shadows and the photos on the wall, in the frame, on the album and on the DVD case. Swiping with one finger (or dragging the mouse) turns the view in the room, around the safe and in the garden; in the room, two fingers pinch closer or twist. If 3D can't start, the page falls back to the flat illustrated room.
+The room is a real 3D scene (`room3d.js`, three.js from a CDN) with warm lights, soft shadows and the photos on the wall, in the frame, on the album and on the DVD case. On a phone, tilting or turning the phone moves the view (iPhones ask for motion permission when she taps "come in"). Swiping with one finger (or dragging the mouse) turns the view in the room, around the safe and in the garden; in the room, two fingers pinch closer or twist. If 3D can't start, the page falls back to the flat illustrated room.
 
 ## Personalise
 
