@@ -531,36 +531,6 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
   };
   addEventListener('pointerup', e => lift(e, true));
   addEventListener('pointercancel', e => lift(e, false));
-  /* ---------- moving the phone turns the view (swiping still works on top of it) ---------- */
-  const eul = new THREE.Euler(), qDev = new THREE.Quaternion(), qScr = new THREE.Quaternion(), aim = new THREE.Vector3();
-  const qBack = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2), Z = new THREE.Vector3(0, 0, 1), rad = THREE.MathUtils.degToRad;
-  let held = null, tilting = false;                          // where the phone pointed at the last reading
-  function onTilt(e) {
-    if (e.alpha == null || e.beta == null || e.gamma == null) return;
-    const angle = screenAngle();
-    qDev.setFromEuler(eul.set(rad(e.beta), rad(e.alpha), -rad(e.gamma), 'YXZ')).multiply(qBack).multiply(qScr.setFromAxisAngle(Z, -rad(angle)));
-    aim.set(0, 0, -1).applyQuaternion(qDev);                 // the way the back of the phone points
-    const next = { yaw: Math.atan2(-aim.x, -aim.z), pitch: Math.asin(clamp(aim.y, -1, 1)), angle };
-    const was = held; held = next;
-    if (!tilting) { tilting = true; say('tilt:on'); }
-    if (!was || was.angle !== angle) return;                 // first reading, or the screen just flipped
-    let dy = next.yaw - was.yaw;
-    if (dy > Math.PI) dy -= Math.PI * 2; else if (dy < -Math.PI) dy += Math.PI * 2;
-    if (Math.abs(aim.y) > .97) dy = 0;                       // lying flat: there is no left or right to read
-    const dp = next.pitch - was.pitch, o = active();
-    if (!o || Math.abs(dy) > .6 || Math.abs(dp) > .6) return;
-    if (o === gardenTurn) turn(o, dy, dp); else turn(o, -dy * 1.5, -dp);
-    if (Math.abs(dy) + Math.abs(dp) > .004) lastDrag = performance.now();
-  }
-  const screenAngle = () => (window.screen.orientation ? window.screen.orientation.angle : window.orientation) || 0;
-  async function enableTilt() {                              // must be called from a tap: iPhones ask permission first
-    const D = window.DeviceOrientationEvent;
-    if (!D || !matchMedia('(pointer: coarse)').matches) return;
-    try { if (D.requestPermission && await D.requestPermission() !== 'granted') return; } catch (e) { return; }
-    addEventListener('deviceorientation', onTilt);
-  }
-  document.addEventListener('visibilitychange', () => { held = null; });
-
   /* ---------- the DVD screen ---------- */
   let lastShot = -1, shotAt = 0;
   function drawScreen(now) {
@@ -638,7 +608,7 @@ export function create({ canvas, photos, captions, film, onPick, skyWords }) {
   return {
     reveal() { t0 = performance.now(); },
     zoomDvd(on) { focus = 'dvd'; zoomFrom = zoom; zoomTo = on ? 1 : 0; zoomT0 = performance.now(); hovered = null; },
-    openSafe, zoomSafe, enableTilt,
+    openSafe, zoomSafe,
     leaveGarden,
     replayGarden() { garden?.start(); gardenUi = false; },
   };

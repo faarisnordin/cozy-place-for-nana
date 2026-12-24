@@ -716,7 +716,7 @@ $('#musicBtn').onclick = () => music.playing ? music.pause() : music.play();
 
 /* ---------- enter ---------- */
 $('#enter').onclick = () => {
-  music.play(); room3d?.enableTilt();
+  music.play();
   $('#intro').classList.add('out');
   $('#room').classList.add('lit'); room3d?.reveal();
   $('#music').classList.remove('hidden'); $('#hint').classList.remove('hidden');
@@ -726,7 +726,6 @@ $('#enter').onclick = () => {
 /* ---------- the safe and the land of flowers (driven by room3d.js) ---------- */
 function gardenWords() { const w = $('#gardenText'); w.classList.remove('show'); void w.offsetWidth; w.classList.add('show'); }
 let roomHint = '';
-addEventListener('tilt:on', () => { roomHint = $('#hint').textContent = 'tap things · tilt to look around ✿'; });
 addEventListener('safe:near', () => { roomHint = $('#hint').textContent; $('#hint').textContent = 'tap the safe again to open it ♡'; });
 addEventListener('safe:far', () => { $('#hint').textContent = roomHint; });
 addEventListener('safe:open', () => { $('#hint').style.opacity = 0; });
